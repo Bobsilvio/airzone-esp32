@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0e12" id="themeColor">
+<script>try{var t=localStorage.getItem('theme')||'auto',l=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.dataset.theme=l?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
+<meta name="description" content="Gateway Airzone: termostati, servizi, impostazioni e diagnostica del bus.">
+<title>Airzone · Gateway</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%235ee6c0'/%3E%3Cpath d='M14 38c8-12 28-12 36 0M18 28c6-8 22-8 28 0' fill='none' stroke='%230b0e12' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0e12;--card:#151b22;--card2:#1b222b;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);
+  --tx:#eef2f5;--tx2:#a3aeba;--tx3:#7c8996;
+  --ac:#5ee6c0;--ac-ink:#06231b;--ac-soft:rgba(94,230,192,.14);
+  --heat:#ff9b6a;--cool:#6fb6ff;--dry:#c8a8ff;--vent:#9adf8a;--off:#7d8896;
+  --warn:#ffc861;--bad:#ff6b6b;
+  --r-xl:26px;--r-lg:18px;--r-md:13px;
+  --sh:0 24px 48px -24px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.035);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --font:'Outfit',-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+/* ---- tema giorno ---- */
+:root[data-theme="light"]{
+  --bg:#edf1f4;--card:#ffffff;--card2:#f8fafb;--line:rgba(20,32,44,.09);--line2:rgba(20,32,44,.16);
+  --tx:#13202b;--tx2:#4b5966;--tx3:#7b8794;
+  --ac:#0ea883;--ac-ink:#ffffff;--ac-soft:rgba(14,168,131,.12);
+  --heat:#ee6324;--cool:#2b82db;--dry:#8a5cf0;--vent:#3a9e55;--off:#9aa5b0;
+  --warn:#b97d00;--bad:#dc4545;
+  --sh:0 16px 36px -22px rgba(24,44,64,.28),0 1px 2px rgba(24,44,64,.06);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{color-scheme:dark}
+[data-theme="light"] .bg{background:linear-gradient(180deg,#f7f9fb,var(--bg) 45%)}
+[data-theme="light"] .g1{background:radial-gradient(closest-side,var(--glow,rgba(14,168,131,.16)),transparent)}
+[data-theme="light"] .g2{background:radial-gradient(closest-side,rgba(43,130,219,.10),transparent)}
+[data-theme="light"] .grain{opacity:.025;mix-blend-mode:multiply}
+[data-theme="light"] .tabs{background:rgba(255,255,255,.82);box-shadow:0 12px 30px -18px rgba(24,44,64,.35)}
+[data-theme="light"] .toast{background:rgba(255,255,255,.97);box-shadow:0 16px 36px -16px rgba(24,44,64,.35)}
+[data-theme="light"] .scrim,[data-theme="light"] .zsheet{background:rgba(20,32,44,.32)}
+[data-theme="light"] .boot{background:rgba(237,241,244,.94)}
+[data-theme="light"] .st:hover{background:#e6ecf0}
+[data-theme="light"] .btn:hover{background:#eef2f5;border-color:rgba(20,32,44,.2)}
+[data-theme="light"] .btn.danger,[data-theme="light"] .status.off{color:#c23b3b}
+[data-theme="light"] .sw i{background:#cdd6dd;box-shadow:inset 0 1px 2px rgba(20,32,44,.18)}
+[data-theme="light"] .sw i::after{box-shadow:0 2px 5px rgba(20,32,44,.3)}
+[data-theme="light"] .zm-sub .h{color:#1d78b0}
+[data-theme="light"] .z-humidity{color:#1d78b0;background:rgba(29,120,176,.09);border-color:rgba(29,120,176,.25)}
+[data-theme="light"] .heat-call.on{color:#c24f17}
+[data-theme="light"] .sk::after{background:linear-gradient(90deg,transparent,rgba(20,32,44,.06),transparent)}
+[data-theme="light"] .zcard::before{opacity:.13}
+[data-theme="light"] .heatfx{background:linear-gradient(180deg,rgba(255,140,80,.03),rgba(255,120,60,.12))}
+[data-theme="light"] .zcard.dem .zm-t b,[data-theme="light"] .zcard.dem .z-temp b{text-shadow:0 0 18px rgba(238,99,36,.25)}
+[data-theme="light"] .logo{box-shadow:0 10px 22px -12px rgba(14,168,131,.6)}
+@media (max-width:759px){[data-theme="light"] .tabs{background:rgba(255,255,255,.94)}}
+/* selettore tema */
+.themebtn{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--tx2);cursor:pointer;flex:none}
+.themebtn .ic{width:18px;height:18px}
+.top-r{display:flex;align-items:center;gap:8px}
+.tseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.tseg button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border:0;border-radius:999px;background:none;color:var(--tx3);font:600 13.5px/1 var(--font);cursor:pointer}
+.tseg button .ic{width:16px;height:16px}
+.setseg{grid-template-columns:repeat(2,1fr);margin-bottom:14px}
+.setseg button{padding:12px 8px;font-size:14px}
+[data-setpane][hidden]{display:none!important}
+.tseg button[aria-pressed="true"]{background:var(--card);color:var(--tx);box-shadow:0 2px 8px -3px rgba(0,0,0,.25)}
+/* pagina bloccata: niente zoom né scorrimento laterale (iPhone ingrandisce i campi sotto 16 px) */
+html{overflow-x:hidden;overscroll-behavior-x:none}
+body{overflow-x:clip;max-width:100%}
+body{touch-action:manipulation}
+input,select,textarea{font-size:16px!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;color:var(--tx);font:400 15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit;color:inherit}
+a{color:var(--ac);text-decoration:none}
+a:not(.btn):hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+[hidden]{display:none!important}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---- sfondo: due aloni morbidi + grana ---- */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#0d1116,var(--bg) 40%)}
+.glow{position:absolute;border-radius:50%}
+.g1{width:min(70vw,760px);aspect-ratio:1;left:-14vw;top:-34vw;background:radial-gradient(closest-side,var(--glow,rgba(94,230,192,.2)),transparent)}
+.g2{width:min(60vw,640px);aspect-ratio:1;right:-16vw;bottom:-30vw;background:radial-gradient(closest-side,rgba(111,182,255,.12),transparent)}
+.grain{position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+
+/* ---- intestazione ---- */
+.skip{position:absolute;left:16px;top:-60px;z-index:100;padding:10px 14px;border-radius:12px;background:var(--ac);color:var(--ac-ink);font-weight:600;text-decoration:none;transition:top .2s}
+.skip:focus{top:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100% - 28px,1080px);margin:18px auto 0}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(160deg,#7cf0d2,#3fcfa8);color:var(--ac-ink);box-shadow:0 10px 24px -10px rgba(94,230,192,.7)}
+.logo .ic{width:26px;height:26px;stroke-width:2.2}
+.brand strong{display:block;font:600 17px/1.1 var(--font);letter-spacing:-.01em}
+.brand small{display:block;color:var(--tx3);font:500 12.5px/1.3 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font:600 13px/1 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{position:relative;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ac);animation:ping 2.4s infinite}
+.dot.bad{background:var(--bad)}.dot.bad::after{animation:none;opacity:0}
+@keyframes ping{from{transform:scale(1);opacity:.55}to{transform:scale(3);opacity:0}}
+.live .clock{color:var(--tx2)}
+
+/* ---- tab ---- */
+.tabs{position:sticky;top:8px;z-index:20;display:flex;gap:4px;padding:8px;margin:14px auto 0;width:min(100% - 28px,1080px);background:rgba(21 27 34,.78);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);border:1px solid var(--line);border-radius:999px;box-shadow:0 14px 34px -20px rgba(0,0,0,.9)}
+.tab{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 14px;border:0;border-radius:999px;background:none;color:var(--tx2);font:600 15px/1 var(--font);cursor:pointer;transition:color .25s,transform .15s}
+.tab:hover{color:var(--tx)}.tab:active{transform:scale(.97)}.tab.is-on{color:var(--tx)}
+.thumb{position:absolute;top:8px;left:0;height:calc(100% - 16px);border-radius:999px;background:linear-gradient(180deg,rgba(94,230,192,.24),rgba(94,230,192,.1));box-shadow:inset 0 0 0 1px rgba(94,230,192,.38),0 10px 22px -12px rgba(94,230,192,.6);transition:transform .45s var(--ease),width .45s var(--ease);will-change:transform}
+
+/* ---- contenuto ---- */
+main{width:min(100% - 28px,1080px);margin:22px auto 56px}
+.panel{display:none}.panel.is-on{display:block}
+.panel.enter{animation:rise .42s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.card{position:relative;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r-xl);padding:22px;box-shadow:var(--sh)}
+.card h2{display:flex;align-items:center;gap:10px;font:600 19px/1.25 var(--font);letter-spacing:-.01em}
+.card h2 .ic{color:var(--ac)}
+.card > .lead{color:var(--tx2);font-size:14px;margin:8px 0 16px;max-width:62ch}
+.cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));align-items:start}
+.stack{display:grid;gap:16px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 6px 12px}
+.sec:first-child{margin-top:0}
+.sec h2{font:600 20px/1.2 var(--font);letter-spacing:-.01em}
+.sec p{color:var(--tx3);font-size:13.5px}
+
+/* ---- hero impianto ---- */
+.hero{overflow:hidden;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:20px 28px;align-items:center;border-radius:30px}
+.hero::before{content:"";position:absolute;right:-14%;top:-70%;width:72%;height:170%;background:radial-gradient(closest-side,var(--glow,rgba(94,230,192,.22)),transparent 72%);pointer-events:none}
+.hero-main{position:relative;min-width:0}
+.hero-tog{position:absolute;top:16px;right:16px;z-index:3;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--card2);display:grid;place-items:center;cursor:pointer}
+.hero-tog::after{content:"";width:8px;height:8px;border:solid var(--tx2);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .25s var(--ease)}
+.hero:not(.collapsed) .hero-tog::after{transform:translateY(2px) rotate(-135deg)}
+.hero-mini{display:none}
+.hero.collapsed{grid-template-columns:minmax(0,1fr);gap:0;padding-top:16px;padding-bottom:16px;cursor:pointer}
+.hero.collapsed .hstats,.hero.collapsed .hero-side,.hero.collapsed #masterSetpoint,.hero.collapsed .scanbar{display:none}
+.hero.collapsed .hero-main{padding-right:44px}
+.hero.collapsed .big{font-size:40px;margin:6px 0 8px}
+.hero.collapsed .big .idle{font-size:20px}
+.hero.collapsed .hero-mini{display:block;margin-top:8px;color:var(--tx2);font:500 13.5px/1.35 var(--font)}
+.eyebrow{font:600 12px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3)}
+.big{display:flex;align-items:baseline;gap:6px;margin:10px 0 12px;font:300 clamp(64px,11vw,88px)/1 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.big i{font:500 22px/1 var(--font);font-style:normal;color:var(--tx3);letter-spacing:0}
+.big .idle{color:var(--tx2);font:500 clamp(26px,5vw,36px)/1.15 var(--font);letter-spacing:0}
+.fresh{display:inline-flex;align-items:center;gap:9px;color:var(--tx2);font:500 14px/1 var(--font)}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--ac);flex:none}
+.pulse.warn{background:var(--warn)}.pulse.bad{background:var(--bad)}
+.hero-side{position:relative;display:grid;gap:10px;min-width:0}
+.kv-mode{flex-wrap:wrap}
+.kv-mode #systemCommands{flex:1 1 100%;min-width:0}
+.kv-mode #systemCommands:empty{display:none}
+.kv>b{min-width:0;overflow-wrap:anywhere}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 15px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--line)}
+.kv small{color:var(--tx3);font:500 13px/1 var(--font)}
+.kv b{font:600 15px/1 var(--font);text-align:right;font-variant-numeric:tabular-nums}
+.scanbar{grid-column:1/-1;position:relative;height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:14px}
+.scanbar i{position:absolute;inset:0;width:0;border-radius:99px;background:linear-gradient(90deg,#3fcfa8,var(--ac));transition:width .4s var(--ease)}
+.scanbar span{position:absolute;right:0;top:-24px;font:600 12.5px/1 var(--font);color:var(--tx2);font-variant-numeric:tabular-nums}
+
+/* ---- schede zona ---- */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+/* ---- vista compatta + dettaglio ---- */
+.zbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 2px 12px}
+.zbar h2{font:600 15px/1 var(--font);color:var(--tx2);letter-spacing:.02em}
+.vseg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.vseg button{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:0;border-radius:999px;background:none;color:var(--tx3);font:600 12.5px/1 var(--font);cursor:pointer}
+.vseg button .ic{width:15px;height:15px}
+.vseg button[aria-pressed="true"]{background:var(--card2);color:var(--tx)}
+.zmini{display:none}
+#zones.compact{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#zones.compact .zcard{padding:14px 14px 12px;cursor:pointer;transition:transform .15s var(--ease),border-color .2s}
+#zones.compact .zcard:hover{border-color:var(--line2)}
+#zones.compact .zcard:active{transform:scale(.97)}
+#zones.compact .zmini{display:grid;gap:8px;position:relative}
+#zones.compact .zcard.sk{height:118px!important}
+.zm-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.zm-nm{font:600 12.5px/1.2 var(--font);letter-spacing:.04em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* richiesta di calore: alone caldo che respira, fiamma che tremola */
+.heatfx{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .8s;overflow:hidden}
+.heatfx{background:linear-gradient(180deg,rgba(255,120,60,.04),rgba(255,110,50,.16))}
+.heatfx::before{content:"";position:absolute;left:-25%;right:-25%;bottom:-35%;height:110%;background:radial-gradient(55% 60% at 50% 100%,rgba(255,100,40,.62),rgba(255,140,80,.22) 50%,transparent 74%);animation:heatbreath 2.6s ease-in-out infinite}
+.heatfx::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 12px,rgba(255,180,120,.09) 12px 14px);mask:linear-gradient(0deg,#000,transparent 70%);-webkit-mask:linear-gradient(0deg,#000,transparent 70%);animation:heatrise 3s linear infinite}
+.zcard.dem .heatfx{opacity:1}
+.zcard.dem{border-color:rgba(255,140,80,.65);box-shadow:0 0 0 1px rgba(255,140,80,.2) inset,0 10px 34px -12px rgba(255,110,50,.6);animation:demglow 2.6s ease-in-out infinite}
+@keyframes demglow{50%{box-shadow:0 0 0 1px rgba(255,160,90,.35) inset,0 12px 42px -10px rgba(255,120,60,.85)}}
+.zcard>:not(.heatfx){position:relative}
+#zones.compact .zcard>:not(.zmini):not(.heatfx){display:none}
+@keyframes heatbreath{0%,100%{transform:translateY(8%) scaleX(.96);opacity:.75}50%{transform:translateY(0) scaleX(1.04);opacity:1}}
+@keyframes heatrise{from{transform:translateY(0)}to{transform:translateY(-16px)}}
+@keyframes flick{0%,100%{transform:scale(1) rotate(-3deg)}25%{transform:scale(1.12) rotate(2deg)}50%{transform:scale(.95) rotate(-1deg)}75%{transform:scale(1.08) rotate(3deg)}}
+.zm-fl .ic,.chip.demand .ic,.heat-call.on .ic{transform-origin:50% 85%;animation:flick 1.3s ease-in-out infinite}
+.heat-call.on{color:#ffb27a;border-color:rgba(255,140,80,.55);background:linear-gradient(90deg,rgba(255,110,50,.14),rgba(255,170,100,.3),rgba(255,110,50,.14));background-size:220% 100%;animation:hcglide 2.6s linear infinite;box-shadow:0 0 22px -6px rgba(255,120,60,.6)}
+@keyframes hcglide{from{background-position:120% 0}to{background-position:-100% 0}}
+.hero.heating{--glow:rgba(255,120,60,.32)}
+.zcard.dem .zm-t b,.zcard.dem .z-temp b{text-shadow:0 0 24px rgba(255,120,60,.45)}
+.zm-fl{flex:none;margin-left:auto;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,155,106,.16);color:var(--heat)}
+.zm-fl .ic{width:14px;height:14px}
+.zm-fl[hidden]{display:none}
+#zones.compact .zcard.dem{border-color:rgba(255,155,106,.45);box-shadow:0 0 0 1px rgba(255,155,106,.18) inset}
+.chip.demand{color:var(--heat);border-color:rgba(255,155,106,.35);background:rgba(255,155,106,.1)}
+.spv.pending{color:var(--ac)}
+.heat-call{display:flex;width:max-content;max-width:100%;align-items:center;gap:8px;margin-top:10px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--tx3);font:600 13px/1.25 var(--font)}
+.heat-call .ic{width:16px;height:16px;flex:none}
+.heat-call.on{color:var(--heat);border-color:rgba(255,155,106,.4);background:rgba(255,155,106,.1)}
+.zm-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--off)}
+.zcard[data-on="1"] .zm-dot{background:var(--zc);box-shadow:0 0 0 3px color-mix(in srgb,var(--zc) 22%,transparent)}
+.zcard.dem .zm-dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--zc) 8%,transparent)}}
+.zm-t{display:flex;align-items:baseline;gap:2px}
+.zm-t b{font:300 36px/1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.zcard[data-on="1"] .zm-t b{color:var(--zc)}
+.zcard.off .zm-t b{color:var(--tx3)}
+.zm-t i{font:500 14px/1 var(--font);font-style:normal;color:var(--tx3)}
+.zm-sub{display:flex;justify-content:space-between;gap:6px;color:var(--tx3);font:600 12px/1 var(--font);font-variant-numeric:tabular-nums}
+.zm-sub .h{color:#90dcff}
+.zsheet{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center;padding:12px;background:rgba(5,7,10,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;transition:opacity .22s}
+.zsheet.in{opacity:1}
+.zsheet-box{position:relative;width:min(100%,460px);max-height:calc(100dvh - 24px);overflow:auto;border-radius:26px;transform:translateY(18px);transition:transform .28s var(--ease)}
+.zsheet.in .zsheet-box{transform:none}
+.zsheet .zcard{animation:none;margin:0;box-shadow:0 30px 60px -20px rgba(0,0,0,.85)}
+.zsheet-x{position:absolute;top:12px;right:12px;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--card2);display:grid;place-items:center;cursor:pointer;color:var(--tx2)}
+.zsheet .z-top{padding-right:44px}
+@media (min-width:760px){.zsheet{align-items:center}}
+.zcard{padding:20px 20px 16px;overflow:hidden;animation:pop .55s var(--ease) both;animation-delay:calc(var(--i,0)*50ms);--zc:var(--off)}
+.zcard[data-mode="5"]{--zc:var(--heat)}.zcard[data-mode="9"]{--zc:var(--cool)}
+.zcard[data-mode="3"]{--zc:var(--vent)}.zcard[data-mode="6"]{--zc:var(--dry)}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.zcard::before{content:"";position:absolute;left:-10%;top:-34%;width:80%;height:80%;border-radius:50%;background:radial-gradient(closest-side,var(--zc),transparent 70%);opacity:.2;pointer-events:none;transition:background .6s}
+.z-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:relative}
+.nm{font:600 16px/1.25 var(--font);letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere}
+.z-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--tx2);font:600 12.5px/1 var(--font);white-space:nowrap}
+.chip .ic{width:14px;height:14px}
+.chip.mode{color:var(--zc);transition:color .5s}
+.z-temp{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:3px;margin:18px 0 6px}
+.z-temp b{font:300 62px/1 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums;transition:color .5s}
+.zcard[data-on="1"][data-mode="5"] .z-temp b{color:var(--heat)}
+.zcard[data-on="1"][data-mode="9"] .z-temp b{color:var(--cool)}
+.zcard[data-on="1"][data-mode="3"] .z-temp b{color:var(--vent)}
+.zcard[data-on="1"][data-mode="6"] .z-temp b{color:var(--dry)}
+.z-temp i{font:500 20px/1 var(--font);font-style:normal;color:var(--tx3)}
+.z-humidity{align-self:center;margin-inline-start:10px;padding:8px 11px;gap:7px;
+  color:#90dcff;background:rgba(83,189,238,.12);border-color:rgba(144,220,255,.28);
+  font:650 23px/1 var(--font);font-variant-numeric:tabular-nums}
+.z-humidity .ic{width:19px;height:19px}
+.z-humidity[hidden]{display:none}
+.system-mode-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.system-mode-buttons .btn{min-width:76px;padding:8px 12px}
+.system-mode-buttons .btn[aria-pressed="true"]{border-color:var(--ac);color:var(--ac)}
+.system-mode-buttons .btn:disabled{opacity:.6;cursor:default}
+.zone-settings{position:relative;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.zone-settings summary{cursor:pointer;color:var(--tx2);font-weight:600}
+.diag-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px 12px;margin:12px 0;color:var(--tx2)}
+.diag-list dd{margin:0;text-align:right;overflow-wrap:anywhere;color:var(--tx)}
+.diag-alert{color:var(--warn)}
+.fw-h{font:600 12px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);margin:14px 0 2px}
+.fw-h:first-child{margin-top:4px}
+.fw-list dd{font-variant-numeric:tabular-nums;line-height:1.5}
+.setting-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;color:var(--tx2)}
+.setting-line[hidden]{display:none}
+.setting-line select{max-width:60%;padding:7px 8px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--tx)}
+.setting-line select:disabled{opacity:.65}
+.z-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 12px;position:relative}
+.z-row small{color:var(--tx3);font:600 12.5px/1 var(--font);letter-spacing:.02em}
+.step{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.st{width:40px;height:40px;border-radius:50%;border:0;background:var(--card2);font:500 22px/1 var(--font);cursor:pointer;transition:transform .15s var(--ease),background .2s}
+.st:hover{background:#27303b}.st:active{transform:scale(.88)}
+.spv{min-width:68px;text-align:center;font:600 19px/1 var(--font);font-variant-numeric:tabular-nums}
+.z-foot{position:relative;display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--tx3);font:500 13px/1 var(--font);min-height:38px}
+.z-foot .ok{color:var(--ac)}
+.z-foot .no{color:var(--warn)}
+.z-foot .grow{flex:1}
+.zcard.off .z-temp b{color:var(--tx3)}
+.zcard.noresp{opacity:.72}
+.zcard button:disabled,.zcard input:disabled{opacity:.55;cursor:default}
+.rn{display:flex;align-items:center;gap:6px;margin-top:4px}
+.rn input{width:100%;max-width:180px;padding:8px 10px;border-radius:10px;border:1px solid rgba(94,230,192,.5);background:var(--bg);font:600 15px/1 var(--font)}
+.rn button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card2);display:grid;place-items:center;cursor:pointer}
+.rn button.ok{background:var(--ac);border-color:transparent;color:var(--ac-ink)}
+
+/* ---- elementi comuni ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:var(--r-md);border:1px solid var(--line2);background:var(--card2);color:var(--tx);font:600 14.5px/1 var(--font);cursor:pointer;text-decoration:none;white-space:nowrap;transition:transform .15s var(--ease),background .2s,border-color .2s,box-shadow .2s}
+.btn:hover{background:#232b36;border-color:rgba(255,255,255,.2)}
+.btn:active{transform:scale(.975)}
+.btn.pri{background:var(--ac);border-color:transparent;color:var(--ac-ink);box-shadow:0 10px 24px -12px rgba(94,230,192,.75)}
+.btn.pri:hover{background:#76edcb}
+.btn.danger{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.32);color:#ffb0b0}
+.btn.danger:hover{background:rgba(255,107,107,.2)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn.sm{padding:9px 14px;font-size:13.5px}
+.btn.wide{width:100%}
+.ib{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--tx2);display:grid;place-items:center;cursor:pointer;transition:color .2s,border-color .2s,transform .15s}
+.ib:hover{color:var(--tx);border-color:var(--line2)}.ib:active{transform:scale(.92)}
+.sw{position:relative;display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;flex:none}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{position:relative;width:48px;height:28px;border-radius:999px;background:#2b3440;box-shadow:inset 0 1px 2px rgba(0,0,0,.5);transition:background .3s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45);transition:transform .3s var(--ease)}
+.sw input:checked+i{background:var(--ac)}
+.sw input:checked+i::after{transform:translateX(20px)}
+.sw input:focus-visible+i{outline:2px solid var(--ac);outline-offset:2px}
+.sw-t{font:600 13px/1 var(--font);color:var(--tx2);min-width:54px}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r-lg);margin-bottom:14px;font:500 14px/1.45 var(--font);color:var(--tx2);animation:rise .35s var(--ease)}
+.banner b{color:var(--tx)}.banner .ic{margin-top:1px}
+.banner.warn{background:rgba(255,200,97,.09);border:1px solid rgba(255,200,97,.3)}.banner.warn .ic{color:var(--warn)}
+.banner.stall{background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.26)}.banner.stall .ic{color:var(--bad)}
+.banner.info{background:var(--ac-soft);border:1px solid rgba(94,230,192,.26)}.banner.info .ic{color:var(--ac)}
+.banner.bad{background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.3)}.banner.bad .ic{color:var(--bad)}
+.lnk{background:none;border:0;padding:0;margin:0;color:var(--ac);font:600 14px/1.45 var(--font);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.lnk:hover{filter:brightness(1.1)}
+.empty{text-align:center;padding:46px 24px;border-style:dashed;border-color:var(--line2)}
+.empty .ic{width:44px;height:44px;color:var(--tx3);stroke-width:1.4;margin-bottom:12px}
+.empty h2{justify-content:center}
+.empty p{color:var(--tx2);max-width:44ch;margin:8px auto 18px;font-size:14.5px}
+.empty .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(2,1fr)}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;min-width:0}
+.tile small{display:block;color:var(--tx3);font:500 12.5px/1.2 var(--font);margin-bottom:7px}
+.tile b{display:block;font:600 20px/1.15 var(--font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile.wide{grid-column:1/-1}.tile.wide b{font-size:15px;font-weight:500;color:var(--tx2)}
+.log{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;max-height:230px;overflow:auto;font:500 12.5px/1.75 var(--mono);color:var(--tx2);white-space:pre-wrap;word-break:normal;overflow-wrap:break-word}
+.log:empty::before{content:"(nessun dato)";color:var(--tx3)}
+.mrow{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.bar{height:8px;border-radius:99px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--ac);transition:width .5s var(--ease)}
+.status{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;font:600 16px/1 var(--font)}
+.status.on{background:var(--ac-soft);color:var(--ac)}
+.status.off{background:rgba(255,107,107,.13);color:#ffa3a3}
+.road{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.road:last-child{border-bottom:0;padding-bottom:0}.road:first-of-type{padding-top:4px}
+.road div{min-width:0}.road b{display:block;font:600 15px/1.3 var(--font)}.road small{color:var(--tx3);font-size:13px}
+.tag{font:600 11.5px/1 var(--font);letter-spacing:.04em;padding:5px 9px;border-radius:7px;background:var(--bg);border:1px solid var(--line);color:var(--tx3);white-space:nowrap}
+.field{display:grid;gap:6px;margin-bottom:12px}
+.field label{font:600 13px/1 var(--font);color:var(--tx2)}
+.pw-wrap{position:relative}
+.pw-wrap .inp{padding-right:50px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:none;color:var(--tx3);display:grid;place-items:center;cursor:pointer}
+.pw-eye:hover{color:var(--tx);background:var(--card2)}
+.pw-eye .ic{width:20px;height:20px}
+.inp{width:100%;padding:13px 14px;border-radius:var(--r-md);border:1px solid var(--line2);background:var(--bg);font:500 15px/1 var(--font);transition:border-color .2s,box-shadow .2s}
+.inp::placeholder{color:var(--tx3)}
+.inp:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
+.inp.err{border-color:var(--bad);box-shadow:0 0 0 3px rgba(255,107,107,.15)}
+.hint{color:var(--tx3);font-size:13px;line-height:1.55;margin-top:12px}
+.hint b{color:var(--tx2);font-weight:600}
+details{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font:600 15px/1 var(--font);color:var(--tx2)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border:solid var(--tx3);border-width:0 2px 2px 0;margin-left:auto;padding:2px;transform:rotate(45deg);transition:transform .25s var(--ease)}
+details[open]>summary::after{transform:rotate(-135deg)}
+details .body{padding-top:16px}
+.radios{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.radio{position:relative;display:block;padding:14px 16px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);cursor:pointer;transition:border-color .2s,background .2s}
+.radio input{position:absolute;opacity:0;width:1px;height:1px}
+.radio b{display:block;font:600 15px/1.2 var(--font)}
+.radio small{display:block;color:var(--tx3);font-size:13px;margin-top:4px;line-height:1.4}
+.radio:has(input:checked){border-color:rgba(94,230,192,.55);background:var(--ac-soft)}
+.radio:has(input:focus-visible){outline:2px solid var(--ac);outline-offset:2px}
+.kvlist{display:grid;gap:0}
+.kvlist div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kvlist div:last-child{border-bottom:0}
+.kvlist span{color:var(--tx3)}.kvlist b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+/* ---- notifiche, foglio di conferma, riavvio ---- */
+.toasts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:60;width:min(92vw,440px);pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:16px;background:rgba(27 34 43,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line2);font:500 14px/1.35 var(--font);box-shadow:0 16px 40px -16px rgba(0,0,0,.85);opacity:0;transform:translateY(10px) scale(.98);transition:opacity .3s,transform .3s var(--ease)}
+.toast.in{opacity:1;transform:none}
+.toast.ok .ic{color:var(--ac)}.toast.err .ic{color:var(--bad)}.toast.info .ic{color:var(--tx2)}
+.scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(5,7,10,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;transition:opacity .22s}
+.scrim.in{opacity:1}
+.sheet{width:min(100%,440px);padding:24px;background:var(--card);border:1px solid var(--line2);border-radius:26px;box-shadow:0 30px 60px -20px rgba(0,0,0,.85);transform:translateY(16px);transition:transform .28s var(--ease)}
+.scrim.in .sheet{transform:none}
+.sheet h3{font:600 19px/1.25 var(--font);margin-bottom:8px}
+.sheet p{color:var(--tx2);font-size:14.5px;margin-bottom:20px}
+.sheet .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.boot{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;text-align:center;background:rgba(11 14 18,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.boot .logo{width:64px;height:64px;border-radius:20px;margin:0 auto 18px;animation:breathe 1.6s var(--ease) infinite}
+.boot h3{font:600 20px/1.3 var(--font)}
+.boot p{color:var(--tx2);margin-top:6px;font-size:14.5px}
+@keyframes breathe{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(94,230,192,.45)}50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(94,230,192,0)}}
+.sk{position:relative;overflow:hidden;background:var(--card);border-radius:var(--r-xl)}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:shimmer 1.4s infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+
+/* ---- telefono: barra tab in alto, fissa mentre si scorre (in basso Safari la copriva) ---- */
+@media (max-width:759px){
+  .tabs{position:sticky;top:calc(env(safe-area-inset-top) + 6px);width:calc(100% - 20px);margin:12px auto 0;padding:5px;border-radius:20px;background:rgba(13 17 21,.9)}
+  .tab{flex-direction:column;gap:4px;padding:7px 2px;font-size:11px;border-radius:15px}
+  .tab .ic{width:20px;height:20px}
+  .thumb{top:5px;height:calc(100% - 10px);border-radius:15px}
+  main{padding-bottom:28px}
+  .toasts{bottom:calc(18px + env(safe-area-inset-bottom))}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .system-mode-buttons .btn{flex:1 1 0;min-width:0}
+  .live .clock{display:none}
+  .radios{grid-template-columns:1fr}
+}
+@media (min-width:760px){
+  .scrim{align-items:center}
+  .tiles{grid-template-columns:repeat(4,1fr)}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  #wifiForm{max-width:560px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.stx.ok{color:var(--ac)}.stx.bad{color:var(--bad)}
+/* ---- hero: riepilogo impianto ---- */
+.hstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:20px}
+.hstat{padding:11px 13px;border-radius:var(--r-md);background:rgba(11,14,18,.55);border:1px solid var(--line);min-width:0}
+.hstat small{display:block;color:var(--tx3);font:500 11.5px/1.2 var(--font);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hstat b{display:block;margin-top:6px;font:600 18px/1.1 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hstat b em{font-style:normal;color:var(--tx3);font-weight:500;font-size:13px;margin-left:2px}
+.role-chip{display:inline-flex;align-items:center;gap:7px}
+.role-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tx3)}
+.role-chip.on::before{background:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
+.role-chip.shared::before{background:var(--warn);box-shadow:0 0 0 3px rgba(255,200,97,.15)}
+/* ---- schede zona: scostamento dal setpoint e richiesta ---- */
+.chip.delta{font-variant-numeric:tabular-nums}
+.chip.delta.up{color:var(--heat);border-color:rgba(255,155,106,.28)}
+.chip.delta.down{color:var(--cool);border-color:rgba(111,182,255,.28)}
+.chip.delta.ok{color:var(--ac);border-color:rgba(94,230,192,.28)}
+.chip.demand{color:var(--zc);background:color-mix(in srgb,var(--zc) 14%,transparent);border-color:color-mix(in srgb,var(--zc) 40%,transparent)}
+.chip.demand .ic{animation:flick 1.8s ease-in-out infinite}
+@keyframes flick{50%{opacity:.45}}
+.gauge{position:relative;height:6px;border-radius:99px;background:var(--bg);margin:4px 0 2px;overflow:visible}
+.gauge i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--zc) 55%,transparent),var(--zc));transition:width .6s var(--ease)}
+.gauge u{position:absolute;top:-4px;width:2px;height:14px;border-radius:2px;background:var(--tx);opacity:.85;transform:translateX(-1px);transition:left .6s var(--ease)}
+.zcard.off .gauge i{background:var(--off);opacity:.5}
+/* ---- impostazioni avanzate ---- */
+.adv-group{margin-top:18px}
+.adv-unused{border-top:1px solid var(--line2);padding-top:12px;opacity:.8}
+.adv-unused summary{display:flex;align-items:center;gap:10px;cursor:pointer;font:600 14px/1.2 var(--font);color:var(--tx2);list-style:none}
+.adv-unused summary::-webkit-details-marker{display:none}
+.adv-unused summary .u-t{flex:1;min-width:0}
+.adv-unused summary small{display:block;margin-top:4px;font:500 12.5px/1.35 var(--font);color:var(--tx3,var(--tx2))}
+.adv-group+.adv-group{border-top:1px solid var(--line2);padding-top:16px}
+.adv-unused[open] summary{margin-bottom:6px}
+.adv-group h3{display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--font);color:var(--tx);margin-bottom:6px}
+.adv-group h3 select{margin-left:auto;max-width:55%;padding:7px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--tx);font:500 13.5px/1 var(--font)}
+.adv-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.adv-row:last-child{border-bottom:0}
+.adv-row .lbl{min-width:0}
+.adv-row .lbl b{display:block;font:500 14.5px/1.3 var(--font)}
+.adv-row .lbl small{display:block;color:var(--tx3);font:500 12px/1.3 var(--mono);margin-top:3px}
+.adv-row .lbl .desc{display:none;color:var(--tx2);font:400 13px/1.4 var(--font);margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.adv-row.info-on .lbl .desc{display:block}
+.info-b{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:8px;border-radius:50%;border:1px solid var(--line2);background:none;color:var(--tx3);font:700 11.5px/1 Georgia,serif;font-style:italic;cursor:pointer;vertical-align:2px}
+.adv-row.info-on .info-b{background:var(--ac-soft,rgba(94,230,192,.15));border-color:var(--ac);color:var(--ac)}
+.adv-row:has(.ctl>.sw){flex-wrap:nowrap}
+.scanflow{margin-top:14px;padding:14px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--line);display:grid;gap:10px}
+.sf-step{display:flex;align-items:center;gap:10px;color:var(--tx3);font:500 14px/1.3 var(--font);transition:color .3s}
+.sf-step i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center}
+.sf-step.run{color:var(--tx)}
+.sf-step.run i{border-color:var(--ac);border-right-color:transparent;animation:spin .8s linear infinite}
+.sf-step.ok{color:var(--tx2)}
+.sf-step.ok i{border-color:var(--ac);background:var(--ac)}
+.sf-step.ok i::after{content:"";width:5px;height:9px;border:solid var(--ac-ink,#062);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.sf-step.err{color:var(--bad,#ff7b7b)}
+.sf-step.err i{border-color:var(--bad,#ff7b7b)}
+.sf-step em{font-style:normal;color:var(--tx3);font-variant-numeric:tabular-nums}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sf-bar{height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.sf-bar b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#3fcfa8,var(--ac));transition:width .5s linear}
+.ws-sum{margin-top:12px;padding:14px 16px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--bg);display:grid;gap:8px}
+.ws-sum.ok{border-color:rgba(94,230,192,.45);background:color-mix(in srgb,var(--ac) 8%,var(--bg))}
+.ws-sum.bad{border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 7%,var(--bg))}
+.ws-sum h4{display:flex;align-items:center;gap:8px;margin:0;font:600 15.5px/1.3 var(--font)}
+.ws-sum.ok h4{color:var(--ac)}.ws-sum.bad h4{color:var(--bad)}
+.ws-sum dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font:500 13.5px/1.35 var(--font)}
+.ws-sum dt{color:var(--tx3)}.ws-sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ws-sum p{margin:0;color:var(--tx2);font:400 13px/1.4 var(--font)}
+.netlist{margin-top:12px;display:grid;gap:8px}
+.netlist .nl-h{color:var(--tx3);font:600 12px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;margin:4px 2px 2px}
+.net{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--bg);color:var(--tx);font:500 15px/1.2 var(--font);text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
+.net:hover{border-color:var(--line2)}
+.net.sel{border-color:var(--ac);background:rgba(94,230,192,.08)}
+.net .nn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.net small{color:var(--tx3);font:500 12px/1 var(--font)}
+.bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.bars i{width:4px;border-radius:1px;background:var(--line2)}
+.bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:9px}.bars i:nth-child(3){height:14px}
+.bars[data-l="1"] i:nth-child(-n+1),.bars[data-l="2"] i:nth-child(-n+2),.bars[data-l="3"] i{background:var(--ac)}
+.ps-group{margin-top:18px}
+.ps-group:first-child{margin-top:6px}
+.ps-group h3{display:flex;align-items:center;gap:8px;font:600 12px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);margin:0 2px 8px}
+.ps-list{border-radius:var(--r-md);background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.stseg{margin-bottom:14px}
+.st-zones{margin-top:14px;display:grid;gap:10px}
+.st-z{padding:12px 14px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--line)}
+.st-z-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.st-z-top b{font:600 15px/1.2 var(--font)}
+.st-z-top span{font:600 15px/1.2 var(--font);color:var(--warm,#f08a4b);font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-bar{height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 7px}
+.st-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f6b26b,#ef7d3c)}
+.st-z small{display:block;color:var(--tx3);font-size:12.5px;line-height:1.45}
+.st-spark{display:flex;align-items:flex-end;gap:2px;height:28px;margin-top:8px}
+.st-spark i{flex:1;min-width:2px;border-radius:2px 2px 0 0;background:rgba(239,125,60,.55)}
+.st-spark i.z{background:var(--line);height:2px!important}
+.st-cyc{display:grid;gap:8px;margin-top:6px}
+.st-c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 12px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--line)}
+.st-c b{font:600 14px/1.3 var(--font)}
+.st-c .d{font:600 14px/1.3 var(--font);font-variant-numeric:tabular-nums;text-align:right}
+.st-c small{color:var(--tx3);font-size:12.5px;line-height:1.4}
+.st-c .chip{justify-self:end;font:600 11px/1 var(--font);padding:4px 7px;border-radius:6px;border:1px solid var(--line2);color:var(--tx2);white-space:nowrap}
+.st-c.live{border-color:rgba(239,125,60,.5)}
+.st-c.live .chip{color:#ef7d3c;border-color:rgba(239,125,60,.5)}
+.wsrec{margin-top:16px;padding:14px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--line)}
+.wsrec-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wsrec-top small{display:block;color:var(--tx3);font-size:12.5px;line-height:1.4;margin-top:3px}
+.wsrec-st{margin:10px 0;font-size:13.5px;color:var(--tx2)}
+.wsrec-st.warn{color:var(--warn)}.wsrec-st.ok{color:var(--ac)}
+.ps-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:10px 14px;border-top:1px solid var(--line)}
+.ps-row:first-child{border-top:0}
+.ps-row .nm2{min-width:0;font:500 15px/1.3 var(--font)}
+.ps-row .nm2 small{display:block;color:var(--tx3);font:400 12.5px/1.3 var(--font);margin-top:2px}
+.ps-row .sw{flex:none}
+.ps-row .step{flex:none}
+.ps-row .st{width:36px;height:36px;font-size:20px}
+.ps-row .spv{min-width:62px;font-size:16px}
+.ps-desc{display:none;padding:0 14px 12px;color:var(--tx2);font:400 13px/1.4 var(--font)}
+.ps-item.info-on .ps-desc{display:block}
+.ps-item{border-top:1px solid var(--line)}
+.ps-item:first-child{border-top:0}
+.ps-item .ps-row{border-top:0}
+.ps-na{color:var(--tx3);font:500 13px/1 var(--font)}
+.inst-box{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.inst-box>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.inst-box>summary::-webkit-details-marker{display:none}
+.inst-box>summary b{display:block;font:600 14.5px/1.3 var(--font);color:var(--tx2)}
+.inst-box>summary small{display:block;color:var(--tx3);font:400 12.5px/1.3 var(--font);margin-top:2px}
+.inst-warn{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:rgba(255,200,97,.08);border:1px solid rgba(255,200,97,.25);color:var(--warn);font:500 13px/1.4 var(--font)}
+.adv-inst{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 4px;padding:12px 14px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--line);cursor:pointer}
+.adv-inst b{display:block;font:600 14px/1.3 var(--font)}
+.adv-inst small{display:block;color:var(--tx3);font:400 12.5px/1.35 var(--font);margin-top:3px}
+.adv-inst .sw{flex:none}
+.adv-more{margin-top:14px;color:var(--tx3);font:500 13px/1.4 var(--font)}
+.adv-row .ctl{display:flex;align-items:center;gap:8px;flex:none}
+.adv-row select,.adv-row input[type=number]{padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--tx);font:500 14px/1 var(--font);max-width:190px}
+.adv-row input[type=number]{width:96px;font-variant-numeric:tabular-nums}
+.adv-row .na{color:var(--tx3);font-size:13px}
+.tier{font:600 10.5px/1 var(--font);letter-spacing:.05em;text-transform:uppercase;padding:4px 7px;border-radius:6px;border:1px solid var(--line);color:var(--tx3);margin-left:8px;vertical-align:2px}
+.tier.t3{color:var(--warn);border-color:rgba(255,200,97,.3)}
+@media (max-width:759px){.hstats{grid-template-columns:repeat(2,minmax(0,1fr))}.adv-row{flex-wrap:wrap}}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+/* ---- pagina fissa in larghezza: nessun contenuto può allargarla o farla scivolare di lato ---- */
+/* le griglie a colonna unica avevano la colonna "auto": un testo che non andava a capo (bottone,
+   menu, interruttore) allargava l'intera scheda oltre lo schermo e la pagina si spostava col dito */
+.stack,.st-zones,.st-cyc{grid-template-columns:minmax(0,1fr)}
+.stack>*,.cols>*,.duo>*,.tiles>*,.hero>*{min-width:0}
+.card{min-width:0;max-width:100%}
+main{overflow-x:clip}
+select,input,textarea,.btn{max-width:100%}
+.wsrec-top>:first-child,.zbar h2{min-width:0}
+.adv-row .ctl{flex:0 1 auto;min-width:0}
+.adv-row select{min-width:0}
+.log,pre{max-width:100%;touch-action:pan-x pan-y}
+@media (max-width:759px){
+  /* col dito si scorre solo in verticale: niente spostamento laterale né zoom accidentale */
+  html,body{touch-action:pan-y}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .btn{white-space:normal;text-align:center;line-height:1.25}
+  .actions .btn{flex:1 1 auto}
+  .adv-row select,.adv-group h3 select{max-width:min(190px,48vw)}
+  .kv b,.tile b,.st-z-top b,.ps-row .nm2,.adv-row .lbl{overflow-wrap:anywhere}
+}
+@media (max-width:359px){
+  .top,.tabs,main{width:calc(100% - 16px)}
+  .card{padding:16px}
+  .tab{font-size:10px}
+  .vseg button{padding:7px 9px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<div class="bg" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="grain"></i></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 15c3-4.5 13-4.5 16 0M6.5 10.5c2-3 9-3 11 0"/></symbol>
+<symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0ZM12 9.5v5.5"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2.2"/><rect x="13" y="4" width="7" height="7" rx="2.2"/><rect x="4" y="13" width="7" height="7" rx="2.2"/><rect x="13" y="13" width="7" height="7" rx="2.2"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h6M14 7h6M4 12h10M18 12h2M4 17h3M11 17h9M12 4.5v5M16 9.5v5M8 14.5v5"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></symbol>
+<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8M6.2 6.8a8 8 0 1 0 11.6 0"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.3 2.3 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l4 4v12H5zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.7-7.9A6 6 0 0 1 18 9.6 3.9 3.9 0 0 1 17.5 18H7Z"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M9.6 16.4a3.6 3.6 0 0 1 4.8 0M12 19.5h.01"/></symbol>
+<symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4ZM12 10v4M12 17.5h.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5c2 0 3.7.7 5.1 1.7M21.5 12s-3.5 6.5-9.5 6.5c-2 0-3.7-.7-5.1-1.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c.6 3.2 4.8 5.6 4.8 10.2A4.8 4.8 0 0 1 12 18a4.8 4.8 0 0 1-4.8-4.8c0-2.1 1-3.5 2.2-4.6.2 1.7 1 2.8 2.1 3.3C11.3 9.6 11 6.2 12 3z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/></symbol>
+<symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M4 8h9.5a2.5 2.5 0 1 0-2.5-2.5M4 12h13a2.5 2.5 0 1 1-2.5 2.5M4 16h7a2 2 0 1 1-2 2"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5Z"/></symbol>
+<symbol id="i-dropoff" viewBox="0 0 24 24"><path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5ZM4 4l16 16"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19h14"/></symbol>
+<symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 7V4M14 7V4M10 20v-3M14 20v-3M7 10H4M7 14H4M20 10h-3M20 14h-3"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L11 21l8-10.5h-6L13 3Z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5L8 5.5Z"/></symbol>
+<symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="brand"><span class="logo"><svg class="ic"><use href="#i-wave"/></svg></span><div><strong>Airzone Gateway</strong><small id="ip">…</small></div></div>
+  <div class="top-r"><button class="themebtn" type="button" id="themeBtn" aria-label="Cambia tema giorno/notte"><svg class="ic"><use href="#i-sun"/></svg></button>
+  <div class="live" aria-live="polite"><span class="clock" id="clock">--:--:--</span><span class="dot" id="dot"></span><span id="conn">…</span></div></div>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist" aria-label="Sezioni">
+  <span class="thumb" id="thumb" aria-hidden="true"></span>
+  <button class="tab is-on" role="tab" aria-selected="true" aria-controls="p-zone" data-t="zone"><svg class="ic"><use href="#i-thermo"/></svg><span>Termostati</span></button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="p-sta" data-t="sta" tabindex="-1"><svg class="ic"><use href="#i-chart"/></svg><span>Statistiche</span></button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="p-svc" data-t="svc" tabindex="-1"><svg class="ic"><use href="#i-grid"/></svg><span>Servizi</span></button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="p-set" data-t="set" tabindex="-1"><svg class="ic"><use href="#i-sliders"/></svg><span>Impostazioni</span></button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="p-dbg" data-t="dbg" tabindex="-1"><svg class="ic"><use href="#i-activity"/></svg><span>Debug</span></button>
+</nav>
+
+<main id="main">
+  <!-- ══ TERMOSTATI ══ -->
+  <section class="panel is-on" id="p-zone" role="tabpanel" aria-label="Termostati">
+    <div class="banner warn" id="bOther" hidden><svg class="ic"><use href="#i-alert"/></svg><div><b>Webserver Airzone attivo sul bus.</b> <span id="sharedCommandHint"></span></div></div>
+    <div class="banner warn" id="bBus" hidden><svg class="ic"><use href="#i-alert"/></svg><div><b>Nessuna centralina risponde.</b> Controlla i fili A/B del bus, oppure <button class="lnk" id="bBusTest">esegui il test del modulo MAX485</button>: dice se il collegamento ESP32 ↔ MAX485 è intatto.</div></div>
+    <section class="card hero" id="hero" aria-label="Stato impianto">
+      <button class="hero-tog" type="button" id="heroTog" aria-label="Mostra o nascondi i dettagli dell’impianto" aria-expanded="true"></button>
+      <div class="hero-main">
+        <span class="eyebrow" id="spLabel">Setpoint reale di sistema</span>
+        <div class="big"><span id="sysSp" class="idle">Non disponibile</span><i id="sysUnit" style="display:none">°C</i></div>
+        <p class="hint" id="masterSetpoint" hidden></p>
+        <div class="fresh"><span class="pulse" id="freshDot"></span><span id="fresh">…</span></div>
+        <div class="hero-mini" id="heroMini"></div>
+        <div class="heat-call" id="heatCall"><svg class="ic"><use href="#i-flame"/></svg><span id="heatCallTxt">—</span></div>
+        <div class="hstats" id="hstats" aria-label="Riepilogo zone">
+          <div class="hstat"><small>Zone accese</small><b id="hsOn">—</b></div>
+          <div class="hstat"><small>Temperatura media</small><b id="hsAvg">—</b></div>
+          <div class="hstat"><small>Min – max</small><b id="hsRange">—</b></div>
+          <div class="hstat"><small>Umidità media</small><b id="hsHum">—</b></div>
+        </div>
+      </div>
+      <div class="hero-side">
+        <div class="kv kv-mode"><small>Modalità impianto</small><b id="systemMode">—</b><div id="systemCommands"></div></div>
+        <div class="kv"><small>Centrali sul bus</small><b id="cent">…</b></div>
+        <div class="kv"><small>Ruolo del gateway</small><b id="role" class="role-chip">…</b></div>
+        <div class="kv" id="queueKv" hidden><small>Comandi in coda</small><b id="queueN">0</b></div>
+        <button class="btn" id="modeBtn">…</button>
+        <button class="btn" id="scanBtn"><svg class="ic"><use href="#i-refresh"/></svg>Riscansiona il bus</button>
+      </div>
+      <div class="scanbar" id="scanbar" hidden><i id="scanfill"></i><span id="scantext"></span></div>
+    </section>
+    <div class="zbar"><h2>Termostati</h2>
+      <div class="vseg" role="group" aria-label="Vista termostati">
+        <button type="button" data-view="full" aria-pressed="true"><svg class="ic"><use href="#i-list"/></svg>Schede</button>
+        <button type="button" data-view="compact" aria-pressed="false"><svg class="ic"><use href="#i-grid"/></svg>Compatta</button>
+      </div>
+    </div>
+    <div class="grid" id="zones">
+      <div class="card zcard sk" style="height:300px"></div><div class="card zcard sk" style="height:300px;--i:1"></div><div class="card zcard sk" style="height:300px;--i:2"></div>
+    </div>
+    <section class="card empty" id="empty" hidden>
+      <svg class="ic"><use href="#i-thermo"/></svg>
+      <h2>Nessuna zona trovata</h2>
+      <p>Il gateway non ha ancora parlato con una centralina. Controlla i fili A/B del bus oppure lancia una scansione: di solito basta quello.</p>
+      <div class="row"><button class="btn pri" id="emptyScan"><svg class="ic"><use href="#i-refresh"/></svg>Riscansiona il bus</button><button class="btn" id="emptyTest"><svg class="ic"><use href="#i-chip"/></svg>Test del modulo MAX485</button></div>
+    </section>
+  </section>
+
+  <!-- ══ STATISTICHE ══ -->
+  <section class="panel" id="p-sta" role="tabpanel" aria-label="Statistiche">
+    <div class="tseg stseg" role="group" aria-label="Periodo">
+      <button type="button" data-per="1" aria-pressed="true">Oggi</button>
+      <button type="button" data-per="7">7 giorni</button>
+      <button type="button" data-per="30">30 giorni</button>
+    </div>
+    <div class="stack">
+      <section class="card">
+        <div class="wsrec-top" style="margin-bottom:12px"><h2 style="margin:0"><svg class="ic"><use href="#i-flame"/></svg>Riscaldamento</h2>
+          <label class="sw"><input type="checkbox" id="stOn" aria-label="Registra statistiche"><i></i><span class="sw-t" id="stOnT">Registra</span></label></div>
+        <div class="tiles" id="stTiles"></div>
+        <p class="hint" id="stNote"></p>
+        <div class="st-zones" id="stZones"><p class="hint">Caricamento…</p></div>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-list"/></svg>Cicli di calore</h2>
+        <p class="lead">Ogni volta che una zona chiede calore: quando, per quanto e con che temperature.</p>
+        <div class="st-cyc" id="stCycles"></div>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-box"/></svg>Memoria delle statistiche</h2>
+        <p class="lead" id="stMem">…</p>
+        <p class="hint">Lo spazio è riservato una volta sola e non cresce mai: quando è pieno, i dati più vecchi vengono sostituiti dai nuovi. Il giorno in corso viene salvato ogni 10 minuti, quindi un riavvio perde al massimo quegli ultimi minuti.</p>
+        <div class="actions"><button class="btn danger sm" type="button" id="stReset"><svg class="ic"><use href="#i-trash"/></svg>Azzera statistiche</button></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ══ SERVIZI ══ -->
+  <section class="panel" id="p-svc" role="tabpanel" aria-label="Servizi">
+    <div class="cols">
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-cloud"/></svg>Webserver Airzone</h2>
+        <p class="lead">Il dispositivo ufficiale che collega l'impianto al cloud (all'IP che scrive sul bus). Il gateway lo controlla ogni minuto.</p>
+        <span class="status" id="wsSt"><span id="wsIco"></span><span id="wsTxt">…</span></span>
+        <div class="tiles" style="margin-top:16px">
+          <div class="tile"><small>Ultimo contatto LAN</small><b id="wsSeen">…</b></div>
+          <div class="tile"><small>Ultimo polling esterno RS‑485</small><b id="wsBusSeen">…</b></div>
+          <div class="tile"><small>Cadute rilevate</small><b id="wsEv">…</b></div>
+          <div class="tile"><small>Controlli fatti</small><b id="wsChk">…</b></div>
+        </div>
+        <div class="wsrec" id="wsRec">
+          <div class="wsrec-top"><div><b>Ripristino automatico</b><small id="wsRecSub">Se il webserver perde il Wi‑Fi, l’ESP32 gli chiede di ricollegarsi.</small></div>
+            <label class="sw"><input type="checkbox" id="wsRecOn" aria-label="Ripristino automatico del webserver"><i></i></label></div>
+          <p class="wsrec-st" id="wsRecSt"></p>
+          <button class="btn sm" type="button" id="wsRecNow"><svg class="ic"><use href="#i-refresh"/></svg>Ricollega ora</button>
+        </div>
+        <div class="log" id="wsLog" style="margin-top:14px"></div>
+        <details class="zone-settings" open><summary>Wi‑Fi del webserver Airzone</summary>
+          <h3>Cambia la rete del webserver dall’ESP32</h3>
+          <p class="hint">L’ESP32 fa la stessa sequenza del termostato: chiede al webserver di cercare le reti, poi gli passa nome e password. Il webserver si stacca dalla rete attuale e si collega a quella nuova: se la password è sbagliata resta scollegato finché non la correggi da qui o dal termostato.</p>
+          <p class="hint" id="wsRole" style="font-weight:600"></p>
+          <button class="btn pri" type="button" id="wsNetScan"><svg class="ic"><use href="#i-refresh"/></svg>Cerca reti</button>
+          <div class="scanflow" id="wsScanFlow" hidden>
+            <div class="sf-step" data-s="1"><i></i><span>Richiesta inviata alla centrale</span></div>
+            <div class="sf-step" data-s="2"><i></i><span>Il webserver cerca le reti <em id="wsScanSec"></em></span></div>
+            <div class="sf-step" data-s="3"><i></i><span id="wsScanEnd">Elenco ricevuto</span></div>
+            <div class="sf-bar"><b id="wsScanBar"></b></div>
+          </div>
+          <div class="netlist" id="wsNetList" hidden></div>
+          <span id="wsNetJob" hidden></span>
+          <div class="field"><label for="wsNetSsid">Nome della rete (SSID)</label><input class="inp" id="wsNetSsid" maxlength="32" autocomplete="off" placeholder="nome della rete"></div>
+          <div class="field"><label for="wsNetPass">Password</label><input class="inp" id="wsNetPass" type="password" maxlength="63" autocomplete="new-password" placeholder="password della rete"></div>
+          <div class="actions"><button class="btn pri" type="button" id="wsNetApply"><svg class="ic"><use href="#i-check"/></svg>Applica al webserver</button></div>
+          <div class="scanflow" id="wsApplyFlow" hidden>
+            <div class="sf-step" data-a="1"><i></i><span>Invio nome rete e password <em id="wsApplyPart"></em></span></div>
+            <div class="sf-step" data-a="2"><i></i><span>Comando «collegati» al webserver</span></div>
+            <div class="sf-step" data-a="3"><i></i><span id="wsApplyWait">Il webserver si collega alla nuova rete <em id="wsApplySec"></em></span></div>
+            <div class="sf-bar"><b id="wsApplyBar"></b></div>
+          </div>
+          <div class="ws-sum" id="wsSummary" hidden></div>
+          <p class="hint" style="margin-top:12px">Dal termostato master: Impostazioni utente → Informazioni → Webserver.</p>
+          <button class="btn" type="button" id="verifyWebserver">Verifica collegamento LAN</button>
+          <dl class="diag-list">
+            <dt>IP dal bus</dt><dd id="wsWifiIp">—</dd>
+            <dt>Gateway dal bus</dt><dd id="wsWifiGateway">—</dd>
+            <dt>MAC dal bus</dt><dd id="wsWifiMac">—</dd>
+            <dt>Versione firmware</dt><dd id="wsWifiFw">—</dd>
+            <dt>Ultima rete selezionata</dt><dd id="wsWifiSsid">—</dd>
+            <dt>Ultimo risultato scansione</dt><dd id="wsWifiScan">—</dd>
+            <dt>Ultimo salvataggio rilevato</dt><dd id="wsWifiSave">—</dd>
+            <dt>Stato connessione dal bus (0x008B)</dt><dd id="wsWifiState">—</dd>
+            <dt>Esito ultima verifica LAN</dt><dd id="wsProbeResult">—</dd>
+          </dl>
+          <h3>Eventi Wi‑Fi sul bus</h3>
+          <div class="log" id="wsWifiEvents"></div>
+          <p class="hint">Il log mostra i metadati dei pacchetti Wi‑Fi. Il loro contenuto può includere credenziali.</p>
+          <h3 style="margin-top:16px">Apprendimento della configurazione Wi‑Fi</h3>
+          <p class="hint">Per impostare il Wi‑Fi del webserver dall’ESP32 serve una cattura completa di una ricerca e di un salvataggio fatti dal termostato. Con l’ESP32 collegato al bus, dal termostato master avvia la ricerca reti, scegli la rete e conferma la password: l’ESP32 registra i pacchetti. Frame registrati: <b id="wifiCapN">0</b>.</p>
+          <div class="actions">
+            <button class="btn sm" type="button" id="wifiCapView">Intestazioni</button>
+            <button class="btn sm" type="button" id="wifiCapFull"><svg class="ic"><use href="#i-download"/></svg>Scarica cattura completa</button>
+            <button class="btn sm danger" type="button" id="wifiCapClear"><svg class="ic"><use href="#i-trash"/></svg>Cancella</button>
+          </div>
+          <div class="log" id="wifiCapLog" hidden style="margin-top:10px"></div>
+        </details>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-activity"/></svg>Diagnostica centrale</h2>
+        <div id="systemDiagnostics">In attesa dei dati dalla centrale</div>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-upload"/></svg>Aggiornamento firmware</h2>
+        <p class="lead">Via WiFi, in una quindicina di secondi. Non serve cavo né premere nessun tasto.</p>
+        <a class="btn pri" href="/update" target="_blank" rel="noopener"><svg class="ic"><use href="#i-upload"/></svg>Apri la pagina di aggiornamento</a>
+        <p class="hint">Si apre in una nuova scheda. Scegli il file <b>firmware.bin</b> e la scheda si riavvia da sola.</p>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-box"/></svg>Archivio dati</h2>
+        <p class="lead">Gli ultimi frame visti sul bus, salvati nella memoria flash della scheda e scaricabili in un unico file.</p>
+        <div class="bar"><i id="fsBar"></i></div>
+        <p class="hint" style="margin-top:8px"><b id="fsTxt">…</b> di flash usata (<span id="fsPct">…</span>)</p>
+        <div class="actions"><button class="btn pri" id="saveBtn"><svg class="ic"><use href="#i-save"/></svg>Salva su flash</button><a class="btn" href="/download"><svg class="ic"><use href="#i-download"/></svg>Scarica JSON</a></div>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-bolt"/></svg>In arrivo</h2>
+        <p class="lead">Cosa entra nel gateway nelle prossime versioni.</p>
+        <div class="road"><div><b>MQTT e Home Assistant</b><small>Termostati e temperature direttamente nell'assistente di casa</small></div><span class="tag">in arrivo</span></div>
+        <div class="road"><div><b>Storico delle temperature</b><small>Grafici per zona, giorno per giorno</small></div><span class="tag">in arrivo</span></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ══ IMPOSTAZIONI ══ -->
+  <section class="panel" id="p-set" role="tabpanel" aria-label="Impostazioni">
+    <div class="tseg setseg" role="group" aria-label="Quali impostazioni">
+      <button type="button" data-setpane-btn="az"><svg class="ic"><use href="#i-house"/></svg>Impianto Airzone</button>
+      <button type="button" data-setpane-btn="esp"><svg class="ic"><use href="#i-chip"/></svg>Gateway ESP32</button>
+    </div>
+    <div class="stack" data-setpane="az">
+      <section class="card" id="advCard">
+        <h2><svg class="ic"><use href="#i-house"/></svg>Impianto Airzone</h2>
+        <div id="plantSimple"><p class="hint">Caricamento…</p></div>
+        <details class="inst-box" id="advInstBox">
+          <summary><span><b>Parametri da installatore</b><small>Configurazione tecnica della centrale</small></span></summary>
+          <p class="inst-warn">Cambiarli può far funzionare male l’impianto. Ogni modifica chiede conferma.</p>
+          <div id="advBody"></div>
+          <p class="hint" id="advHint"></p>
+        </details>
+      </section>
+    </div>
+    <div class="stack" data-setpane="esp" hidden>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-house"/></svg>Home Assistant</h2>
+        <p class="lead">L’ESP32 manda temperature, umidità e stato a Home Assistant tramite MQTT, e da lì riceve accensione e setpoint. Le entità compaiono da sole in Home Assistant, un dispositivo per zona.</p>
+        <form id="mqForm" novalidate>
+          <div class="setting-line" style="margin:4px 0 12px"><b style="color:var(--tx)">Collegamento attivo</b><label class="sw"><input type="checkbox" id="mqEn" aria-label="Collegamento a Home Assistant"><i></i></label></div>
+          <div class="field"><label for="mqHost">Indirizzo del broker MQTT</label><input class="inp" id="mqHost" maxlength="63" autocomplete="off" placeholder="192.168.1.100"></div>
+          <div class="field"><label for="mqPort">Porta</label><input class="inp" id="mqPort" type="number" min="1" max="65535" value="1883"></div>
+          <div class="field"><label for="mqUser">Utente MQTT</label><input class="inp" id="mqUser" maxlength="47" autocomplete="off" placeholder="utente"></div>
+          <div class="field"><label for="mqPass">Password MQTT</label><input class="inp" id="mqPass" type="password" maxlength="63" autocomplete="new-password" placeholder="password"></div>
+          <button class="btn pri" type="submit"><svg class="ic"><use href="#i-save"/></svg>Salva e collega</button>
+        </form>
+        <p class="wsrec-st" id="mqSt" role="status"></p>
+        <p class="hint">Il broker di Home Assistant è l’app «Mosquitto broker». Va bene un utente di Home Assistant, oppure uno creato nelle impostazioni di Mosquitto.</p>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-sliders"/></svg>Ruolo sul bus</h2>
+        <p class="lead">L’impostazione resta salvata dopo il riavvio.</p>
+        <div class="radios" id="roleRadios">
+          <label class="radio"><input type="radio" name="role" value="passivo"><b>Solo ascolto</b><small>Il gateway osserva il bus senza trasmettere.</small></label>
+          <label class="radio"><input type="radio" name="role" value="auto"><b>Automatico</b><small>Con il webserver Airzone collegato l’ESP32 legge il bus e invia i comandi nelle pause tra i suoi poll. Se il bus resta muto per 5 secondi diventa master.</small></label>
+        </div>
+        <p class="hint" id="roleHint"></p>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-wifi"/></svg>Wi‑Fi dell’ESP32</h2>
+        <p class="lead">Rete attuale: <b id="ssid">…</b> · segnale <b id="rssi">…</b></p>
+        <form id="wifiForm" novalidate>
+          <button class="btn" id="wifiScanBtn" type="button">Cerca reti</button>
+          <p class="hint" id="wifiScanStatus" role="status"></p>
+          <div class="field" id="wifiScanResults" hidden><label for="wifiNetwork">Reti rilevate dall’ESP32</label><select class="inp" id="wifiNetwork"></select></div>
+          <div class="field"><label for="nSsid">Nome della rete (SSID)</label><input class="inp" id="nSsid" maxlength="32" autocomplete="off" placeholder="nome della rete"></div>
+          <div class="field"><label for="nPass">Password</label><input class="inp" id="nPass" type="password" maxlength="64" placeholder="password della rete"></div>
+          <button class="btn pri" type="submit"><svg class="ic"><use href="#i-save"/></svg>Salva e riconnetti</button>
+        </form>
+        <p class="hint">Se le credenziali fossero sbagliate non ti chiudi fuori: la scheda apre sempre la rete d'emergenza <b>AirzoneSniffer</b> (password <b>airzone123</b>) raggiungibile all'indirizzo <b>192.168.4.1</b>.</p>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-chip"/></svg>Scheda ESP32</h2>
+        <div class="kvlist">
+          <div><span>Indirizzo</span><b id="ipSet">…</b></div>
+          <div><span>Nome in rete</span><b>airzone-sniffer.local</b></div>
+          <div><span>Firmware</span><b id="fw">…</b></div>
+          <div><span>Watchdog del loop</span><b id="wdt">…</b></div>
+        </div>
+        <div class="actions"><button class="btn danger" id="restartBtn"><svg class="ic"><use href="#i-restart"/></svg>Riavvia la scheda</button></div>
+      </section>
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-sun"/></svg>Aspetto</h2>
+        <div class="tseg" role="group" aria-label="Tema">
+          <button type="button" data-theme-set="auto"><svg class="ic"><use href="#i-auto"/></svg>Automatico</button>
+          <button type="button" data-theme-set="light"><svg class="ic"><use href="#i-sun"/></svg>Giorno</button>
+          <button type="button" data-theme-set="dark"><svg class="ic"><use href="#i-moon"/></svg>Notte</button>
+        </div>
+        <p class="hint" style="margin-top:10px">Automatico segue il tema del telefono o del computer.</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- ══ DEBUG ══ -->
+  <section class="panel" id="p-dbg" role="tabpanel" aria-label="Debug">
+    <div id="stallBox"></div>
+    <div class="sec"><h2>Salute della scheda</h2><p id="nowTxt"></p><p class="na" id="vpTxt"></p></div>
+    <div class="tiles">
+      <div class="tile"><small>Avvio n.</small><b id="tBoot">…</b></div>
+      <div class="tile"><small>Loop</small><b id="tLoop">…</b></div>
+      <div class="tile"><small>Memoria libera</small><b id="tHeap">…</b></div>
+      <div class="tile"><small>Minimo memoria</small><b id="tHeapMin">…</b></div>
+      <div class="tile"><small>Segnale WiFi</small><b id="tRssi">…</b></div>
+      <div class="tile"><small>Traffico bus</small><b id="tRx">…</b></div>
+      <div class="tile"><small>Riavvii anomali</small><b id="tHangs">…</b></div>
+      <div class="tile"><small>Sessione precedente</small><b id="tPrev">…</b></div>
+      <div class="tile wide"><small>Ultima causa di riavvio</small><b id="tReset">…</b></div>
+      <div class="tile wide"><small>Il loop adesso è in</small><b id="tPoint">…</b></div>
+    </div>
+    <div class="actions"><button class="btn sm" id="stallBtn"><svg class="ic"><use href="#i-bolt"/></svg>Prova il watchdog</button></div>
+
+    <div class="sec"><h2>Attività bus</h2><p>RS-485 · 19200 baud</p></div>
+    <div class="tiles">
+      <div class="tile"><small>Byte ricevuti</small><b id="tRaw">…</b></div>
+      <div class="tile"><small>Frame</small><b id="tFrames">…</b></div>
+      <div class="tile"><small>CRC validi</small><b id="tCrcOk">…</b></div>
+      <div class="tile"><small>CRC corrotti</small><b id="tCrcBad">…</b></div>
+    </div>
+    <div class="duo">
+    <section class="card" style="margin-top:16px">
+      <p class="hint" style="margin-top:0">Il CRC è il codice di controllo che ogni frame porta con sé: se non combacia, il frame è rovinato da rumore o da una collisione e viene scartato. CRC corrotti alti significano bus disturbato; a zero, bus pulito.</p>
+      <div class="sec" style="margin:16px 0 10px"><h2 style="font-size:16px">Errori CRC con orario</h2></div>
+      <div class="log" id="crcLog"></div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2><svg class="ic"><use href="#i-chip"/></svg>Test del modulo MAX485</h2>
+      <p class="lead">Manda un segnale di prova e controlla che l'eco torni indietro. L'eco nasce dentro il modulo: dice se il collegamento ESP32 ↔ MAX485 è intatto, a prescindere da centralina e webserver.</p>
+      <button class="btn pri" id="stBtn"><svg class="ic"><use href="#i-bolt"/></svg>Esegui il test</button>
+      <div id="stRes" hidden style="margin-top:16px">
+        <div class="banner info" id="stBan" style="margin-bottom:12px"><svg class="ic"><use id="stBanIco" href="#i-info"/></svg><div class="stx" id="stVerdict"></div></div>
+        <div class="tiles" id="stMet"></div>
+        <div class="log" id="stHex" style="margin-top:10px"></div>
+      </div>
+    </section>
+    </div>
+
+    <div class="duo">
+    <section class="card" style="margin-top:16px">
+      <h2><svg class="ic"><use href="#i-list"/></svg>Frame recenti</h2>
+      <p class="lead">Ultime ricezioni con orario, indirizzo e bytes in esadecimale.</p>
+      <div class="log" id="framesLog" style="max-height:300px"></div>
+      <p class="hint" id="lastrx"></p>
+      <p class="hint"><a href="/api/log?max=400" target="_blank" rel="noopener">Apri il registro completo (JSON)</a></p>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <details>
+        <summary><svg class="ic"><use href="#i-play"/></svg>Esperimento replay</summary>
+        <div class="body">
+          <p class="lead">Registra i frame del webserver e li ritrasmette alla centralina, identici. Durante la registrazione il gateway passa in ascolto.</p>
+          <div class="tiles"><div class="tile"><small>Frame registrati</small><b id="capN">…</b></div><div class="tile"><small>Stato</small><b id="capSt">…</b></div></div>
+          <div class="actions"><button class="btn sm danger" id="recOn"><svg class="ic"><use href="#i-dot"/></svg>Registra</button><button class="btn sm" id="recOff"><svg class="ic"><use href="#i-stop"/></svg>Ferma</button><button class="btn sm pri" id="replayBtn"><svg class="ic"><use href="#i-play"/></svg>Riproduci</button><button class="btn sm" id="recClr"><svg class="ic"><use href="#i-trash"/></svg>Svuota</button></div>
+          <div class="log" id="repLog" style="margin-top:14px"></div>
+        </div>
+      </details>
+    </section>
+    </div>
+  </section>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="zsheet" id="zsheet" hidden><div class="zsheet-box" role="dialog" aria-modal="true" aria-label="Dettaglio termostato"><button class="zsheet-x" type="button" id="zsheetX" aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button><div id="zsheetBody"></div></div></div>
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+    <h3 id="cTitle"></h3><p id="cBody"></p>
+    <div class="row"><button class="btn" id="cNo">Annulla</button><button class="btn pri" id="cYes">Conferma</button></div>
+  </div>
+</div>
+<div class="boot" id="boot" hidden><div><span class="logo"><svg class="ic"><use href="#i-wave"/></svg></span><h3>Riavvio in corso</h3><p id="bootMsg"></p></div></div>
+
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const S={tab:'zone',fails:0,booting:false,cards:new Map(),st:null,ready:false,crcOk:-1,quietSince:0};
+const MODES={5:['Riscaldamento','sun'],9:['Raffrescamento','snow'],3:['Ventilazione','wind'],6:['Deumidificazione','dropoff'],0:['Stop','stop']};
+const ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const fmtT=t=>(t==null||isNaN(t))?'—':(t/10).toFixed(1);
+const fmtKB=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' kB';
+const txt=(id,v)=>{const e=document.getElementById(id);if(e&&e.__v!==v){e.__v=v;e.textContent=v;}};
+const log=(id,v)=>{const e=document.getElementById(id);if(e&&e.textContent!==v)e.textContent=v;};
+
+/* ---- notifiche e foglio di conferma ---- */
+function toast(msg,type='info',ms=3200){
+  const t=document.createElement('div');t.className='toast '+type;
+  t.innerHTML=ic(type==='err'?'alert':type==='ok'?'check':'info')+'<span></span>';t.lastElementChild.textContent=msg;
+  $('#toasts').appendChild(t);requestAnimationFrame(()=>t.classList.add('in'));
+  setTimeout(()=>{t.classList.remove('in');setTimeout(()=>t.remove(),320);},ms);
+}
+let confirmRes=null;
+function confirmAsk({title,body,yes='Conferma',danger=false}){
+  return new Promise(res=>{confirmRes=res;txt('cTitle',title);txt('cBody',body);
+    const y=$('#cYes');y.textContent=yes;y.classList.toggle('danger',danger);y.classList.toggle('pri',!danger);
+    const s=$('#scrim');s.hidden=false;requestAnimationFrame(()=>{s.classList.add('in');y.focus();});});
+}
+function closeConfirm(v){
+  if(!confirmRes)return;const s=$('#scrim');s.classList.remove('in');setTimeout(()=>s.hidden=true,220);
+  const r=confirmRes;confirmRes=null;r(v);
+}
+
+/* ---- tab ---- */
+function moveThumb(){const on=$('.tab.is-on'),th=$('#thumb');if(!on)return;th.style.transform=`translateX(${on.offsetLeft}px)`;th.style.width=on.offsetWidth+'px';}
+function setTab(id){
+  const changed=S.tab!==id;
+  S.tab=id;
+  $$('.tab').forEach(b=>{const on=b.dataset.t===id;b.classList.toggle('is-on',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
+  $$('.panel').forEach(p=>{const on=p.id==='p-'+id;p.classList.toggle('is-on',on);if(on){p.classList.remove('enter');void p.offsetWidth;p.classList.add('enter');}});
+  moveThumb();history.replaceState(null,'','#'+id);
+  if(changed)window.scrollTo({top:0,behavior:'instant'});   // la nuova sezione parte sempre dall'alto
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)setTab(b.dataset.t);});
+$('#tabs').addEventListener('keydown',e=>{
+  if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+  const t=$$('.tab'),i=t.findIndex(b=>b.classList.contains('is-on')),n=(i+(e.key==='ArrowRight'?1:-1)+t.length)%t.length;
+  t[n].focus();setTab(t[n].dataset.t);
+});
+window.addEventListener('resize',moveThumb);
+// il riquadro va riposizionato ogni volta che la barra cambia misura (caratteri caricati,
+// layout del telefono, rotazione, pagina ripresa da Safari): prima restava sulla scheda vecchia
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>moveThumb());ro.observe($('#tabs'));$$('.tab').forEach(b=>ro.observe(b));}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(moveThumb);
+window.addEventListener('load',moveThumb);
+window.addEventListener('pageshow',moveThumb);
+window.addEventListener('orientationchange',()=>setTimeout(moveThumb,250));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)moveThumb();});
+
+/* ---- comunicazione con la scheda ---- */
+let pollTimer=0;
+async function poll(){
+  if(S.booting)return;clearTimeout(pollTimer);
+  try{
+    const r=await fetch('/api/state',{cache:'no-store'});
+    if(!r.ok)throw new Error('http '+r.status);
+    render(await r.json());
+    if(S.fails>=3)toast('Gateway di nuovo raggiungibile','ok');
+    S.fails=0;conn(true);
+  }catch(e){
+    if(++S.fails===3){conn(false);toast('Gateway non raggiungibile: riprovo da solo','err');}
+  }finally{
+    if(!S.ready){S.ready=true;$$('.sk').forEach(e=>e.remove());}
+    pollTimer=setTimeout(poll,document.hidden?4000:2000);
+  }
+}
+function conn(ok){$('#dot').classList.toggle('bad',!ok);txt('conn',ok?'online':'offline');}
+function canWrite(state){
+  // In automatico i comandi entrano in coda e partono nella prima pausa del webserver Airzone.
+  return !!state&&(state.busmode==='MASTER'||!!state.auto_master);
+}
+async function cmd(q,okMsg){
+  try{
+    const r=await fetch('/api/cmd?'+q,{cache:'no-store'});const t=await r.text();
+    if(!r.ok)throw new Error(t||'comando rifiutato');
+    if(r.status===202)await waitSharedCommand(JSON.parse(t).id);
+    setTimeout(poll,300);return true;   // esito positivo: si vede dal valore sulla scheda, niente notifica
+  }catch(e){toast(e.message||'Comando non confermato','err');setTimeout(poll,0);return false;}
+}
+async function waitSharedCommand(id){
+  let announced=false;
+  for(let i=0;i<90;i++){
+    await new Promise(resolve=>setTimeout(resolve,i<5?300:700));
+    const state=await fetch('/api/state',{cache:'no-store'}).then(response=>response.json());
+    const stage=state.cmd_status?.[id];
+    if(stage===3)return;
+    if(stage===4)throw new Error('Comando non inviato: nessuna pausa libera sul bus');
+    if(stage===5)throw new Error('Comando non confermato: verifica il valore sulla scheda');
+    if(stage==null&&i>3)break;
+  }
+  throw new Error('Comando non confermato');
+}
+async function waitReboot(msg){
+  S.booting=true;clearTimeout(pollTimer);txt('bootMsg',msg||'Torno tra una quindicina di secondi.');$('#boot').hidden=false;
+  await new Promise(r=>setTimeout(r,5000));
+  for(let i=0;i<40;i++){
+    await new Promise(r=>setTimeout(r,1500));
+    try{const r=await fetch('/api/state',{cache:'no-store'});if(r.ok){await r.json();break;}}catch(e){}
+  }
+  location.reload();
+}
+
+/* ---- render ---- */
+function render(j){
+  S.st=j;
+  txt('clock',j.now||'--:--:--');txt('ip',j.ip||'');
+  const age=j.dataage|0;
+  const sysSetpointAvailable=age>=0&&Number.isFinite(j.sys_sp)&&j.sys_sp!==0xffff;
+  const masterZones=(j.zone??[]).filter(z=>z.master&&z.online&&z.sp>0&&z.sp!==0xffff);
+  const mz=!sysSetpointAvailable&&masterZones.length===1?masterZones[0]:null;
+  const spShown=sysSetpointAvailable?j.sys_sp:mz?mz.sp:null;
+  txt('spLabel',sysSetpointAvailable?'Setpoint reale di sistema':mz?'Setpoint zona master · '+(mz.name||'zona '+mz.n):'Setpoint di sistema');
+  txt('sysSp',spShown!=null?fmtT(spShown):'Non disponibile');
+  $('#sysUnit').style.display=spShown!=null?'':'none';
+  $('#sysSp').classList.toggle('idle',spShown==null);
+  $('#masterSetpoint').hidden=true;
+  txt('fresh',age<0?'In attesa di dati dal bus':'dati aggiornati '+(age<2?'adesso':age+' s fa'));
+  $('#freshDot').className='pulse '+(age<0?'warn':age<10?'':age<60?'warn':'bad');
+  const cents=j.cent||[];
+  txt('cent',cents.length?cents.join(', '):'nessuna');
+  const scanning=j.scan>=0;
+  $('#scanbar').hidden=!scanning;
+  const limit=j.scan_limit||250;
+  if(scanning){$('#scanfill').style.width=Math.round(j.scan/limit*100)+'%';txt('scantext','scansione '+j.scan+' / '+limit);}
+  const master=j.busmode==='MASTER',auto=j.auto_master??(master||j.pending);
+  const shared=!master&&auto&&j.altro;
+  txt('role',master?'Master':shared?'Condiviso · ascolto e invio':auto?'Automatico':'Solo ascolto');
+  $('#role').className='role-chip '+(master?'on':shared?'shared':'');
+  $('#queueKv').hidden=!(j.cmd_queue>0);txt('queueN',String(j.cmd_queue|0));
+  txt('modeBtn',auto?'Solo ascolto':'Attiva automatico');
+  $('#bOther').hidden=!(j.altro&&!master);
+  txt('sharedCommandHint',!auto?'Sola lettura. Attiva la modalità automatica per inviare comandi.':
+    j.shared_command_ready?'L’ESP32 legge il bus e invia i comandi nelle pause tra un ciclo e l’altro.':
+    'L’ESP32 sta imparando il ritmo del webserver: i comandi restano in coda per qualche secondo.');
+  // bus muto: zone tutte non rispondenti e nessun frame valido nuovo per 15 s → avviso con test rapido
+  const zones=j.zone||[],okNow=j.crcok|0;
+  if(zones.length&&zones.every(z=>!z.online)&&okNow===S.crcOk)S.quietSince=S.quietSince||Date.now();else S.quietSince=0;
+  S.crcOk=okNow;
+  $('#bBus').hidden=!(S.quietSince&&Date.now()-S.quietSince>15000);
+  const thermostats=zones.filter(hasThermostat);
+  renderSystemModes(j.systems,thermostats,canWrite(j));
+  renderSystemDiagnostics(j.systems);
+  const on=thermostats.filter(z=>z.power);
+  document.documentElement.style.setProperty('--glow',
+    on.some(z=>z.mode===5)?'rgba(255,155,106,.24)':on.some(z=>z.mode===9)?'rgba(111,182,255,.24)':'rgba(94,230,192,.2)');
+  renderZones(thermostats);
+  renderHeroStats(thermostats);
+  /* servizi */
+  const wsn=!!j.ws_online,ws=$('#wsSt');
+  const wsLabel={waiting_wifi:'In attesa della rete',checking:'Verifica LAN',reachable:'Raggiungibile in LAN',unreachable:'LAN non raggiungibile'};
+  ws.className='status '+(wsn?'on':'off');ws.lastElementChild.textContent=wsLabel[j.ws_lan_state]||(wsn?'Online':'Offline');ws.firstElementChild.innerHTML=ic(wsn?'check':'alert');
+  txt('wsSeen',j.ws_lastseen>=0?j.ws_lastseen+' s fa':'mai');txt('wsEv',j.ws_events);txt('wsChk',j.ws_checks);
+  txt('wsBusSeen',j.ws_bus_poll_age_s==null?'—':j.ws_bus_poll_age_s+' s fa');
+  renderWsRecover(j);
+  const wsWifi=j.webserver_wifi??{};
+  txt('wsWifiIp',wsWifi.ip||'—');txt('wsWifiMac',wsWifi.mac||'—');txt('wsWifiFw',wsWifi.firmware||'—');
+  txt('wsWifiGateway',wsWifi.gateway||'—');
+  txt('wsWifiState',hexWord(wsWifi.connection_raw));
+  txt('wsWifiSsid',wsWifi.selected_ssid||'—');
+  const wifiActivity=(age,count)=>age==null?'Nessun frame da questo avvio':age+' s fa · '+count+' frame';
+  txt('wsWifiScan',wifiActivity(wsWifi.scan_age_s,wsWifi.scan_frames));
+  txt('wsWifiSave',wifiActivity(wsWifi.save_age_s,wsWifi.save_frames));
+  const wifiLabels={scan_result:'Risultato scansione',network_save:'Salvataggio rete',related:'Traffico correlato'};
+  log('wsWifiEvents',(wsWifi.events??[]).map(event=>
+    `${event.age_s} s fa · ${wifiLabels[event.type]} · centrale ${event.address} · 08/0003 · ${event.payload_bytes} byte dati / ${event.wire_bytes} sul bus`).join('\n')||'Nessun evento da questo avvio');
+  txt('wifiCapN',String(j.wifi_cap|0));
+  {const on=!!j.stock_ws;['wsNetScan','wsNetApply'].forEach(id=>{const b=$('#'+id);if(b)b.disabled=!on;});
+   const r=$('#wsRole');if(r)r.textContent=on?'Webserver presente sul bus: l’ESP32 ascolta e qui fa da termostato per il Wi‑Fi del webserver.':'Webserver non visto sul bus da oltre 10 minuti: l’ESP32 risponde alla centrale al suo posto. Cambio rete non disponibile.';}
+  txt('wsProbeResult',j.ws_last_probe_ok==null?'—':j.ws_last_probe_ok?'Raggiungibile':'Senza risposta');
+  log('wsLog',(j.wslog||[]).join('\n'));
+  const pct=j.fs_total?Math.round(100*j.fs_used/j.fs_total):0;
+  txt('fsTxt',fmtKB(j.fs_used)+' / '+fmtKB(j.fs_total));txt('fsPct',pct+'%');$('#fsBar').style.width=pct+'%';
+  /* impostazioni */
+  txt('ssid',j.wssid||'—');txt('rssi',(j.rssi||0)+' dBm');txt('ipSet',j.ip||'—');txt('fw',j.fw||'—');txt('wdt',(j.wdt_ms/1000)+' s');
+  const rr=$('#roleRadios');if(!rr.contains(document.activeElement)){const v=auto?'auto':'passivo';$$('input',rr).forEach(i=>i.checked=i.value===v);}
+  txt('roleHint',master?'Il gateway interroga le centraline e può comandare i termostati.':auto?(j.altro?'Condivisione attiva: lettura continua, comandi in coda inviati nelle pause del webserver.':'Passa a master dopo 5 secondi di silenzio sul bus.'):'Il gateway è in ascolto.');
+  /* debug */
+  txt('nowTxt','orario della scheda '+(j.now||'—'));
+  txt('tBoot','#'+j.boot_seq);txt('tLoop',j.loophz+'/s');txt('tHeap',Math.round(j.heap_free/1024)+' kB');txt('tHeapMin',Math.round(j.heap_min/1024)+' kB');
+  txt('tRssi',j.rssi+' dBm');txt('tRx',j.rxrate+' B/s');txt('tHangs',j.hangs);
+  const up=j.prev_uptime;
+  txt('tPrev',up==null||up<0?'non nota':(up<3600?Math.round(up/60)+' min':(up/3600).toFixed(1)+' h'));
+  txt('tReset',j.reset_reason||'—');txt('tPoint',j.point||'—');
+  const sb=$('#stallBox');
+  if(j.stall){const html=`<div class="banner stall"><svg class="ic"><use href="#i-alert"/></svg><div><b>Ultimo blocco del loop.</b> ${j.stall}</div></div>`;if(sb.dataset.v!==j.stall){sb.dataset.v=j.stall;sb.innerHTML=html;}}
+  else{sb.dataset.v='';sb.innerHTML='';}
+  txt('tRaw',j.raw);txt('tFrames',j.frames);txt('tCrcOk',j.crcok);txt('tCrcBad',j.crcbad);
+  log('crcLog',(j.crcev||[]).join('\n'));log('framesLog',(j.last||[]).join('\n'));txt('lastrx',j.lastrx||'');
+  txt('capN',j.capcount);txt('capSt',j.capturing?'registra':(j.replaying?'riproduce':'fermo'));
+  log('repLog',(j.replaylog||[]).join('\n'));
+}
+
+/* ---- termostati ---- */
+const ECO_LABELS=['Off','Eco manuale','Eco A','Eco A+','Eco A++'];
+const yesNo=v=>v==null?'—':v?'Sì':'No';
+const hexWord=v=>Number.isInteger(v)?'0x'+v.toString(16).toUpperCase().padStart(4,'0'):'—';
+const diagTemp=v=>Number.isFinite(v)?fmtT(v)+' °C':'—';
+// versione in forma breve: 0x0533 -> 5.33 (stessa codifica di webserver e centrale)
+function fwShort(raw){
+  if(!Number.isInteger(raw)||raw<=0||raw>=0xffff)return null;
+  const h=raw.toString(16).padStart(4,'0');
+  return /^[0-9]{4}$/.test(h)?Number(h.slice(0,2))+'.'+h.slice(2):'0x'+h.toUpperCase();
+}
+// riepilogo firmware: versioni raggruppate, con i nomi solo per quelle in minoranza
+function fwSummary(zones){
+  const by=new Map();
+  for(const z of zones){const v=fwShort(z.thermostat_fw_raw);if(!v)continue;if(!by.has(v))by.set(v,[]);by.get(v).push(z.name||('Zona '+z.n));}
+  if(!by.size)return '—';
+  const groups=[...by.entries()].sort((a,b)=>b[1].length-a[1].length);
+  return groups.map(([v,names],i)=>i===0&&groups.length>1?`${v} · ${names.length} termostati`:groups.length===1?`${v} · tutti (${names.length})`:`${v} · ${names.map(esc).join(', ')}`).join('<br>');
+}
+function thermostatFirmware(raw){
+  if(!Number.isInteger(raw)||raw<=0||raw>=0xffff)return '—';
+  const hex=hexWord(raw);
+  return /^0x[0-9]{4}$/.test(hex)?Number(hex.slice(2,4))+'.'+hex.slice(4):hex;
+}
+const ZONE_ERRORS=[null,'Contatto finestra attivo','Attuatore assente','Attuatore bloccato',
+  'Sonda assente','Cortocircuito','Componenti incompatibili','Comunicazione con sonda remota assente',
+  'Batteria Lite scarica','Avviso di condensa','Protezione condensa attiva',null,
+  'Sonda batteria calda assente','Sonda batteria calda in corto','Sonda batteria fredda assente','Sonda batteria fredda in corto'];
+function zoneErrorText(bits){
+  if(!Number.isInteger(bits))return '—';
+  if(!bits)return 'Nessun errore';
+  const known=ZONE_ERRORS.filter((label,i)=>label&&(bits&(1<<i)));
+  return [...known,hexWord(bits)].join(' · ');
+}
+
+function renderSystemDiagnostics(systems){
+  const nodes=(systems??[]).filter(s=>s.diagnostics&&Object.values(s.diagnostics).some(v=>v!=null));
+  const zs=(S.st?.zone||[]).filter(z=>z.thermostat_fw_raw>0),wfw=S.st?.webserver_wifi?.firmware||null;
+  const box=$('#systemDiagnostics'), snapshot=JSON.stringify([nodes.map(({central,diagnostics,modes_available,central_fw})=>[central,diagnostics,modes_available,central_fw]),zs.map(z=>[z.n,z.thermostat_fw_raw,z.name]),wfw]);
+  if(box.dataset.snapshot===snapshot)return;
+  box.dataset.snapshot=snapshot;
+  box.innerHTML=nodes.length?nodes.map(({central,diagnostics:d,modes_available:m,central_fw:cfw})=>{const c=plantCaps(m);return `
+    <h3 class="fw-h">Versioni firmware</h3>
+    <dl class="diag-list fw-list">
+      <dt>Centrale</dt><dd>${Number.isInteger(cfw)&&cfw>0&&cfw<0xffff?fwShort(cfw&0x7fff):'—'}</dd>
+      <dt>Webserver Airzone</dt><dd>${wfw?esc(wfw):'—'}</dd>
+      <dt>Termostati</dt><dd>${fwSummary(zs.filter(z=>z.central===central||nodes.length===1))}</dd>
+    </dl>
+    <h3 class="fw-h">Stato</h3>
+    <dl class="diag-list">
+      ${nodes.length>1?`<dt>Centralina</dt><dd>${Number(central)}</dd>`:''}
+      <dt>Comunicazione con unità</dt><dd>${yesNo(d.hvac_link)}</dd>
+      <dt>Errore gateway unità</dt><dd>${yesNo(d.gateway_fault)}</dd>
+      <dt>Codice errore unità</dt><dd>${hexWord(d.hvac_error_code)}</dd>
+      <dt>Errore esteso unità</dt><dd>${hexWord(d.hvac_error_extended)}</dd>
+      <dt>Ingressi e sonde (registro)</dt><dd>${hexWord(d.inputs_raw)}</dd>
+      ${!c||c.cool?`<dt>Limite minimo raffrescamento</dt><dd>${diagTemp(d.cooling_min_sp)}</dd>`:''}
+      ${!c||c.heat?`<dt>Limite massimo riscaldamento</dt><dd>${diagTemp(d.heating_max_sp)}</dd>`:''}
+      ${c?`<dt>Modi disponibili</dt><dd>${[c.heat&&'caldo',c.cool&&'freddo',c.vent&&'ventilazione',c.dry&&'deumidifica'].filter(Boolean).join(', ')||'—'}</dd>`:''}
+    </dl>`;}).join(''):'In attesa dei dati dalla centrale';
+}
+
+function renderSystemModes(systems,zones,writable){
+  const confirmed=systems??[];
+  const modes=new Set((systems?confirmed:zones.filter(z=>z.master&&z.online))
+    .map(z=>z.mode).filter(mode=>mode in MODES));
+  const mode=modes.size===1?[...modes][0]:null;
+  txt('systemMode',mode===0?'Off':MODES[mode]?.[0]||'—');
+
+  const commands=$('#systemCommands');
+  const heatOff=s=>s.modes?.includes(0)&&s.modes.includes(5);
+  const supported=confirmed.filter(s=>Number.isInteger(s.central)&&(heatOff(s)||Number.isInteger(s.eco)))
+    .map(({central,mode,modes,master_zone,eco})=>({central,mode,modes,master_zone,eco}));
+  const snapshot=JSON.stringify([writable,supported]);
+  if(commands.dataset.snapshot===snapshot)return;
+  commands.dataset.snapshot=snapshot;
+  commands.innerHTML=supported.map(s=>`
+    <div class="system-mode-buttons" role="group" aria-label="Modalità centralina ${s.central}">
+      ${confirmed.length>1?`<small>Centralina ${s.central}</small>`:''}
+      ${(heatOff(s)?[[5,'Caldo'],[0,'Off']]:[]).map(([value,label])=>`
+        <button type="button" class="btn" data-central="${s.central}" data-system-mode="${value}"
+          aria-pressed="${s.mode===value}" ${writable&&s.mode!==value?'':'disabled'}>${label}</button>`).join('')}
+    </div>
+    ${Number.isInteger(s.eco)?`<label class="setting-line">Eco‑Adapt
+      <select data-eco-central="${s.central}" ${writable&&s.master_zone?'':'disabled'}>
+        ${ECO_LABELS.map((label,v)=>`<option value="${v}" ${s.eco===v?'selected':''}>${label}</option>`).join('')}
+      </select></label>`:''}`).join('');
+}
+
+$('#systemCommands').addEventListener('click',e=>{
+  const button=e.target.closest('button[data-system-mode]');
+  if(button&&!button.disabled&&canWrite(S.st))
+    cmd(`op=system-mode&central=${button.dataset.central}&v=${button.dataset.systemMode}`);
+});
+$('#systemCommands').addEventListener('change',e=>{
+  const select=e.target.closest('select[data-eco-central]');
+  if(select&&!select.disabled&&canWrite(S.st))
+    cmd(`op=eco&central=${select.dataset.ecoCentral}&v=${select.value}`);
+});
+
+function hasThermostat(z){
+  return z.thermostat_fw_raw===undefined||z.thermostat_fw_raw>0;
+}
+
+function makeCard(z,i){
+  const el=document.createElement('article');
+  el.className='card zcard';el.dataset.z=z.n;el.style.setProperty('--i',Math.min(i,8));
+  el.innerHTML=`<i class="heatfx" aria-hidden="true"></i><div class="zmini" aria-hidden="true"><div class="zm-top"><span class="zm-nm"></span><span class="zm-fl" hidden><svg class="ic"><use href="#i-flame"/></svg></span><span class="zm-dot"></span></div><div class="zm-t"><b class="zm-tp"></b><i>°C</i></div><div class="zm-sub"><span class="zm-sp"></span><span class="h zm-h"></span></div></div>
+   <header class="z-top"><div><h2 class="nm"></h2><div class="z-meta"><span class="chip mode"><span class="mi"></span><span class="mt"></span></span><span class="chip demand" hidden><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg><span class="dt">Chiede calore</span></span><span class="chip delta" hidden></span></div></div>
+   <label class="sw"><input type="checkbox" class="pw" aria-label="Accensione"><i></i><span class="sw-t"></span></label></header>
+   <div class="z-temp"><b class="tp"></b><i>°C</i><span class="chip z-humidity" hidden><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg><span class="ht"></span></span></div>
+   <div class="gauge" aria-hidden="true"><i></i><u></u></div>
+   <div class="z-row"><small>Setpoint</small><div class="step"><button class="st" data-d="-5" aria-label="Abbassa il setpoint">−</button><b class="spv"></b><button class="st" data-d="5" aria-label="Alza il setpoint">+</button></div></div>
+   <details class="zone-settings"><summary>Impostazioni zona</summary>
+    <label class="setting-line">Sleep <select data-zone-setting="sleep"><option value="">—</option><option value="0">Off</option><option value="30">30 min</option><option value="60">60 min</option><option value="90">90 min</option></select></label>
+    <div class="setting-line">Antigelo <label class="sw"><input type="checkbox" data-zone-setting="antifreeze" aria-label="Antigelo"><i></i></label></div>
+    <div class="setting-line led-setting" hidden>Stato LED <label class="sw"><input type="checkbox" data-zone-setting="led" aria-label="Stato LED"><i></i></label></div>
+    <button class="btn" type="button" data-act="rn">${ic('pencil')} Rinomina</button>
+   </details>
+   <details class="zone-settings"><summary>Diagnostica zona</summary>
+    <dl class="diag-list">
+      <dt>Temperatura del termostato</dt><dd data-diagnostic="thermostat_temp">—</dd>
+      <dt>Firmware termostato</dt><dd data-diagnostic="firmware">—</dd>
+      <dt>Radiante configurato</dt><dd data-diagnostic="radiant_configured">—</dd>
+      <dt>Richiesta radiante</dt><dd data-diagnostic="radiant_demand">—</dd>
+      <dt data-diag-label="air_demand">Richiesta aria</dt><dd data-diagnostic="air_demand">—</dd>
+      <dt>Codice stadio radiante</dt><dd data-diagnostic="radiant_stage_raw">—</dd>
+      <dt>Errori zona</dt><dd data-diagnostic="error_bits">—</dd>
+    </dl>
+   </details>
+   <footer class="z-foot"><span class="grow stt"></span><span class="tag" hidden></span></footer>`;
+  return {el,nm:$('.nm',el),mi:$('.mi',el),mt:$('.mt',el),hum:$('.z-humidity',el),ht:$('.ht',el),pw:$('.pw',el),swt:$('.sw-t',el),
+    tp:$('.tp',el),spv:$('.spv',el),stt:$('.stt',el),tag:$('.tag',el),dem:$('.demand',el),dl:$('.delta',el),
+    gi:$('.gauge i',el),gu:$('.gauge u',el),dt:$('.dt',el),mfl:$('.zm-fl',el),mnm:$('.zm-nm',el),mtp:$('.zm-tp',el),msp:$('.zm-sp',el),mh:$('.zm-h',el),renaming:false,rnBox:null,z:null};
+}
+function showPendingSp(c){
+  c.spv.textContent=fmtT(c.pendSp)+'°';c.spv.classList.add('pending');
+  if(c.z&&c.z.power)c.msp.textContent='→ '+fmtT(c.pendSp)+'°';
+}
+function updateCard(c,z){
+  const el=c.el;c.z=z;const known=z.mode in MODES,m=known?z.mode:0;
+  const disabled=z.controllable===false||!canWrite(S.st)||(S.st.busmode!=='MASTER'&&!z.online);
+  if(disabled&&c.renaming)endRename(c);
+  $$('button,input',el).forEach(control=>{control.disabled=disabled;});
+  const settings={sleep:z.sleep_minutes,antifreeze:z.antifreeze,led:z.led};
+  $('.led-setting',el).hidden=typeof settings.led!=='boolean';
+  $$('[data-zone-setting]',el).forEach(select=>{
+    const value=settings[select.dataset.zoneSetting];
+    select.disabled=disabled||value==null;
+    if(select.type==='checkbox'){if(!c.pendSet?.[select.dataset.zoneSetting]||Date.now()-c.pendSet[select.dataset.zoneSetting]>8000)select.checked=!!value;}
+    else if(select!==document.activeElement)select.value=value==null?'':String(Number(value));
+  });
+  el.dataset.mode=m;el.dataset.on=z.power?1:0;el.classList.toggle('off',!z.power);el.classList.toggle('noresp',!z.online);
+  if(!c.renaming)c.nm.textContent=z.name||('Zona '+z.n);
+  const label=z.power?(known?MODES[m][0]:'?'+z.mode):'Spenta';
+  if(c.mt.textContent!==label){c.mt.textContent=label;c.mi.innerHTML=ic(z.power?(known?MODES[m][1]:'info'):'power');}
+  const humidityAvailable=z.humidity_age_s!=null?z.humidity_age_s<30:z.hum>0;
+  c.hum.hidden=!humidityAvailable||!Number.isFinite(z.hum)||z.hum<0||z.hum>100;
+  c.ht.textContent=c.hum.hidden?'':z.hum+'%';
+  if(!c.hum.hidden)c.hum.setAttribute('aria-label','Umidità '+z.hum+'%');
+  c.pw.checked=!!z.power;c.swt.textContent=z.power?'Accesa':'Spenta';
+  const d=z.diagnostics??{};
+  c.tp.textContent=fmtT(z.diagnostics?d.probe_temp:z.temp);
+  // valore in attesa: resta finché la centrale non lo conferma (max 20 s dall'ultimo invio)
+  if(c.pendSp!=null&&!c.spTimer&&!c.spSending&&(z.sp===c.pendSp||Date.now()-c.pendAt>20000))c.pendSp=null;
+  if(c.pendSp==null){c.spv.textContent=fmtT(z.sp)+'°';c.spv.classList.remove('pending');}
+  // impianto senza unità ad aria (solo radiante): il bit 7 dello stato zona non è "richiesta aria",
+  // si alza insieme alla richiesta radiante → lo mostriamo come richiesta generica della zona
+  const zcaps=plantCaps((S.st?.systems||[]).find(s=>s.central===z.central)?.modes_available);
+  const noAir=!!zcaps&&!zcaps.air;
+  const airLbl=$('[data-diag-label="air_demand"]',el),airTxt=noAir?'Richiesta zona (generica)':'Richiesta aria';
+  if(airLbl&&airLbl.textContent!==airTxt)airLbl.textContent=airTxt;
+  // registro 0x0A: solo alcuni termostati (qui il Blueface) lo compilano, i Lite lasciano 0
+  const tstatTemp=d.thermostat_temp==null&&z.online&&z.thermostat_fw_raw>0?'non fornita da questo termostato':diagTemp(d.thermostat_temp);
+  const details={probe_temp:diagTemp(d.probe_temp),thermostat_temp:tstatTemp,
+    firmware:thermostatFirmware(z.thermostat_fw_raw),
+    radiant_configured:yesNo(d.radiant_configured),radiant_demand:yesNo(d.radiant_demand),air_demand:yesNo(d.air_demand),
+    radiant_stage_raw:d.radiant_stage_raw??'—',error_bits:zoneErrorText(d.error_bits)};
+  $$('[data-diagnostic]',el).forEach(item=>{item.textContent=details[item.dataset.diagnostic];});
+  // scostamento dal setpoint e barra: scala ±3 °C intorno al setpoint
+  const t=z.diagnostics?d.probe_temp:z.temp,sp=z.sp;
+  const valid=Number.isFinite(t)&&Number.isFinite(sp)&&sp>0&&sp!==0xffff&&t>0;
+  c.dl.hidden=!valid;
+  if(valid){
+    const diff=(t-sp)/10,abs=Math.abs(diff);
+    c.dl.className='chip delta '+(abs<0.25?'ok':diff>0?'up':'down');
+    c.dl.textContent=abs<0.25?'In temperatura':(diff>0?'+':'−')+abs.toFixed(1)+'° dal setpoint';
+    const pos=v=>Math.max(0,Math.min(100,50+(v-sp)/60*50));
+    c.gi.style.width=pos(t)+'%';c.gu.style.left=pos(sp)+'%';
+  }
+  c.dem.hidden=!(z.power&&(d.air_demand||d.radiant_demand));
+  // riquadro della vista compatta
+  c.mnm.textContent=z.name||('Zona '+z.n);
+  c.mtp.textContent=fmtT(t);
+  c.msp.textContent=z.power?'→ '+fmtT(c.pendSp!=null?c.pendSp:sp)+'°':'Spenta';
+  if(c.pendSp!=null)showPendingSp(c);
+  c.mh.textContent=c.hum.hidden?'':z.hum+'%';
+  el.classList.toggle('dem',!c.dem.hidden);
+  c.mfl.hidden=c.dem.hidden;
+  c.dt.textContent=m===9?'Chiede freddo':m===5?'Chiede calore':'In richiesta';
+  const cached=z.restored_from_cache&&z.zone_read_age_s===null;
+  c.stt.textContent=z.online?(d.error_bits?'Errore zona':d.radiant_demand?'Richiesta radiante attiva':'Risposta dal bus'):cached?'Dati salvati':'In attesa dal bus';
+  c.stt.className='grow stt '+(z.online?'ok':'no');
+  if(d.error_bits)c.stt.className='grow stt diag-alert';
+  const multi=(S.st&&S.st.cent||[]).length>1,tags=[z.master?'Zona master':'',multi?'Centralina '+z.central:''].filter(Boolean);
+  c.tag.hidden=!tags.length;c.tag.textContent=tags.join(' · ');
+}
+function setHero(collapsed){
+  $('#hero').classList.toggle('collapsed',collapsed);
+  $('#heroTog').setAttribute('aria-expanded',!collapsed);
+  try{localStorage.setItem('heroCollapsed',collapsed?'1':'0');}catch(e){}
+}
+$('#heroTog').addEventListener('click',e=>{e.stopPropagation();setHero(!$('#hero').classList.contains('collapsed'));});
+$('#hero').addEventListener('click',e=>{if($('#hero').classList.contains('collapsed')&&!e.target.closest('button,select,input'))setHero(false);});
+try{setHero(localStorage.getItem('heroCollapsed')!=='0');}catch(e){setHero(true);}
+function renderHeatCall(zones){
+  const dem=zones.filter(z=>z.power&&z.online&&z.diagnostics&&(z.diagnostics.radiant_demand||z.diagnostics.air_demand));
+  const names=dem.map(z=>z.name||('Zona '+z.n));
+  const t=dem.length?(dem.length===1?names[0]+' chiede calore':dem.length+' zone chiedono calore: '+names.join(', ')):'Nessuna zona chiede calore';
+  $('#heatCall').classList.toggle('on',dem.length>0);
+  $('#hero').classList.toggle('heating',dem.length>0);
+  if($('#heatCallTxt').textContent!==t)$('#heatCallTxt').textContent=t;
+}
+function renderHeroStats(zones){
+  renderHeatCall(zones);
+  {const on=zones.filter(z=>z.power).length,mode=$('#systemMode').textContent.trim();
+   const t=(mode&&mode!=='—'?mode+' · ':'')+(zones.length?`${on}/${zones.length} zone accese`:'');
+   if($('#heroMini').textContent!==t)$('#heroMini').textContent=t;}
+  const live=zones.filter(z=>z.online);
+  const temps=live.map(z=>z.diagnostics?z.diagnostics.probe_temp:z.temp).filter(t=>Number.isFinite(t)&&t>0);
+  const hums=live.map(z=>z.hum).filter(h=>Number.isFinite(h)&&h>0&&h<=100);
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const deg=v=>`${fmtT(v)}<em>°</em>`;
+  const set=(id,html)=>{const e=document.getElementById(id);if(e&&e.__h!==html){e.__h=html;e.innerHTML=html;}};
+  set('hsOn',zones.length?`${zones.filter(z=>z.power).length}<em>/ ${zones.length}</em>`:'—');
+  set('hsAvg',temps.length?deg(avg(temps)):'—');
+  set('hsRange',temps.length?`${fmtT(Math.min(...temps))}<em>–</em>${fmtT(Math.max(...temps))}<em>°</em>`:'—');
+  set('hsHum',hums.length?`${Math.round(avg(hums))}<em>%</em>`:'—');
+}
+/* vista compatta: la scheda completa si sposta nel pannello e poi torna al suo posto */
+const zs={n:null,ph:null};
+function openZoneSheet(n){
+  const c=S.cards.get(n);if(!c)return;
+  if(zs.n!=null)closeZoneSheet(true);
+  zs.n=n;zs.ph=document.createComment('z'+n);c.el.before(zs.ph);
+  $('#zsheetBody').appendChild(c.el);
+  const sh=$('#zsheet');sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('in'));
+  document.body.style.overflow='hidden';
+}
+function closeZoneSheet(now){
+  if(zs.n==null)return;
+  const c=S.cards.get(zs.n);
+  if(c&&c.renaming)endRename(c);
+  if(c&&zs.ph&&zs.ph.parentNode)zs.ph.replaceWith(c.el);else if(c)$('#zones').appendChild(c.el);
+  zs.n=null;zs.ph=null;
+  const sh=$('#zsheet');sh.classList.toggle('in',false);document.body.style.overflow='';
+  if(now)sh.hidden=true;else setTimeout(()=>{if(zs.n==null)sh.hidden=true;},230);
+}
+$('#zsheetX').addEventListener('click',()=>closeZoneSheet());
+$('#zsheet').addEventListener('click',e=>{if(e.target.id==='zsheet')closeZoneSheet();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&zs.n!=null&&$('#scrim').hidden)closeZoneSheet();});
+function setZoneView(v){
+  const compact=v==='compact';
+  $('#zones').classList.toggle('compact',compact);
+  $$('.vseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));
+  try{localStorage.setItem('zview',v);}catch(e){}
+  if(!compact)closeZoneSheet(true);
+}
+$('.vseg').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)setZoneView(b.dataset.view);});
+function renderZones(zones){
+  const seen=new Set();
+  zones.forEach((z,i)=>{seen.add(z.n);let c=S.cards.get(z.n);if(!c){c=makeCard(z,i);$('#zones').appendChild(c.el);S.cards.set(z.n,c);}updateCard(c,z);});
+  for(const [n,c] of S.cards)if(!seen.has(n)){if(zs.n===n)closeZoneSheet(true);c.el.remove();S.cards.delete(n);}
+  $('#empty').hidden=zones.length>0;
+}
+function startRename(c){
+  c.renaming=true;const box=document.createElement('div');box.className='rn';
+  box.innerHTML=`<input maxlength="12" aria-label="Nome zona"><button class="ok" data-act="rn-ok" aria-label="Conferma il nome">${ic('check')}</button><button data-act="rn-no" aria-label="Annulla">${ic('x')}</button>`;
+  c.nm.replaceWith(box);c.rnBox=box;const inp=$('input',box);inp.value=(c.z.name||'').trim();inp.focus();inp.select();
+  inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('.ok',box).click();}if(ev.key==='Escape')$('[data-act="rn-no"]',box).click();});
+}
+function endRename(c){c.renaming=false;if(c.rnBox){c.rnBox.replaceWith(c.nm);c.rnBox=null;}}
+const zoneHost=e=>e.target.closest('#zones,#zsheetBody');
+document.addEventListener('click',e=>{
+  if(!zoneHost(e))return;
+  const el=e.target.closest('.zcard');if(!el)return;
+  if(el.closest('#zones.compact')){openZoneSheet(+el.dataset.z);return;}
+  const n=+el.dataset.z,c=S.cards.get(n);if(!c)return;
+  if(c.z.controllable===false||c.z.thermostat_fw_raw===0)return;
+  const st=e.target.closest('.st');
+  if(st){
+    const base=c.pendSp!=null?c.pendSp:c.z.sp;
+    const v=Math.max(50,Math.min(350,base+ +st.dataset.d));
+    c.pendSp=v;c.pendAt=Date.now();showPendingSp(c);
+    clearTimeout(c.spTimer);
+    // si invia un solo comando con il valore finale, 700 ms dopo l'ultimo tocco
+    c.spTimer=setTimeout(async()=>{
+      c.spTimer=0;c.spSending=true;
+      const ok=await cmd(`op=6&z=${n}&v=${c.pendSp}`);
+      c.spSending=false;c.pendAt=Date.now();
+      if(!ok){c.pendSp=null;updateCard(c,c.z);}
+    },700);
+    return;
+  }
+  const a=e.target.closest('[data-act]');if(!a)return;
+  if(a.dataset.act==='rn')startRename(c);
+  else if(a.dataset.act==='rn-ok'){const v=$('input',a.parentNode).value.trim();if(!v)return;endRename(c);cmd(`op=name&z=${n}&name=${encodeURIComponent(v)}`);}
+  else if(a.dataset.act==='rn-no')endRename(c);
+});
+document.addEventListener('change',e=>{
+  if(!zoneHost(e))return;
+  const setting=e.target.closest('[data-zone-setting]');
+  if(setting){
+    const isSw=setting.type==='checkbox',v=isSw?(setting.checked?1:0):setting.value;
+    if(!setting.disabled&&v!==''&&canWrite(S.st)){
+      const n=+setting.closest('.zcard').dataset.z,c=S.cards.get(n);
+      // l'interruttore resta dove l'hai messo finché la centrale non conferma (max 8 s)
+      if(isSw&&c){c.pendSet=c.pendSet||{};c.pendSet[setting.dataset.zoneSetting]=Date.now();}
+      cmd(`op=${setting.dataset.zoneSetting}&z=${n}&v=${v}`);
+    }
+    return;
+  }
+  if(!e.target.classList.contains('pw'))return;
+  const n=+e.target.closest('.zcard').dataset.z,c=S.cards.get(n);
+  if(!c||c.z.controllable===false||c.z.thermostat_fw_raw===0)return;
+  cmd(`op=power&z=${n}&v=${e.target.checked?1:0}`);
+});
+
+try{setZoneView(localStorage.getItem('zview')||'full');}catch(e){}
+
+/* ---- zoom sempre a 1: iPhone a volte resta ingrandito dopo aver toccato un campo ---- */
+(()=>{
+  const vp=document.querySelector('meta[name=viewport]');if(!vp)return;
+  // niente blocco totale dello zoom: con user-scalable=no Safari a volte restava a ~1.07 senza
+  // poter tornare indietro (pagina tagliata a destra). Zoom minimo 1 = sempre larga quanto lo schermo;
+  // per riportarla a 1 si forza per un attimo maximum-scale=1 e poi lo si toglie.
+  const base='width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover';
+  const reset=()=>{
+    if(window.visualViewport&&Math.abs(visualViewport.scale-1)<0.01&&window.scrollX===0)return;
+    vp.setAttribute('content',base+',maximum-scale=1');
+    setTimeout(()=>{vp.setAttribute('content',base);window.scrollTo(0,window.scrollY);},350);
+  };
+  window.addEventListener('load',reset);
+  window.addEventListener('pageshow',reset);
+  window.addEventListener('orientationchange',()=>setTimeout(reset,300));
+  document.addEventListener('focusout',e=>{if(e.target.matches('input,select,textarea'))setTimeout(reset,120);});
+  if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!document.activeElement.matches('input,select,textarea'))reset();});
+  reset();
+  // misure dello schermo in Debug: servono a capire se la pagina è ingrandita sul telefono
+  const vpInfo=()=>{const v=window.visualViewport,el=document.getElementById('vpTxt');if(!el)return;
+    el.textContent=`Schermo: pagina ${document.documentElement.clientWidth} px, visibile ${v?Math.round(v.width):innerWidth} px, zoom ${v?v.scale.toFixed(2):'?'}, telefono ${screen.width} px`;};
+  setInterval(vpInfo,1000);vpInfo();
+})();
+
+/* ---- statistiche ---- */
+const ST={per:1,data:null,timer:0,busy:false};
+try{ST.per=+localStorage.getItem('stper')||1;}catch(e){}
+const hm=m=>{m=Math.round(m||0);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'');};
+const t1=v=>v==null||!Number.isFinite(v)?'—':(v/10).toFixed(1);
+const ymdNum=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+function stZoneAgg(d,z,per){
+  const now=new Date(d.now*1000);const cut=new Date(now);cut.setDate(cut.getDate()-(per-1));const cutN=ymdNum(cut);
+  const a={h:0,o:0,c:0,mn:null,mx:null,avS:0,avN:0,days:[]};
+  const add=(h,o,c,mn,mx,av,w)=>{a.h+=h;a.o+=o;a.c+=c;if(w){a.mn=a.mn==null?mn:Math.min(a.mn,mn);a.mx=a.mx==null?mx:Math.max(a.mx,mx);a.avS+=av*w;a.avN+=w;}};
+  const t=z.today;if(t)add(t.h,t.o,t.c,t.mn,t.mx,t.av,t.n?Math.max(1,t.o||1):0);
+  const byDay=new Map();if(t)byDay.set(ymdNum(now),t.h);
+  if(per>1)for(const r of d.days){if(r[1]!==z.z||r[0]<cutN)continue;add(r[2],r[3],r[4],r[5],r[6],r[7],Math.max(1,r[3]));byDay.set(r[0],r[2]);}
+  for(let i=per-1;i>=0;i--){const x=new Date(now);x.setDate(x.getDate()-i);a.days.push(byDay.get(ymdNum(x))??null);}
+  a.av=a.avN?a.avS/a.avN:null;return a;
+}
+function stCause(f,t0,sp){return f&1?'Setpoint alzato':f&2?'Zona accesa':t0<sp?'Temperatura sotto il setpoint':'Richiesta del termostato';}
+function stWhen(e){const d=new Date(e*1000),n=new Date();const hh=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  if(d.toDateString()===n.toDateString())return 'oggi '+hh;const y=new Date(n);y.setDate(y.getDate()-1);if(d.toDateString()===y.toDateString())return 'ieri '+hh;
+  return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+hh;}
+function renderStats(){
+  const d=ST.data;if(!d)return;
+  $$('[data-per]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.per===ST.per));
+  const so=$('#stOn');if(!so.__pend)so.checked=d.enabled!==false;$('#stOnT').textContent=so.checked?'Registra':'Spente';
+  const per=ST.per,names=new Map(d.zones.map(z=>[z.z,z.name]));
+  if(!d.ready){$('#stZones').innerHTML='<p class="hint">Memoria delle statistiche non disponibile.</p>';return;}
+  const ag=d.zones.map(z=>({z,a:stZoneAgg(d,z,per)})).sort((x,y)=>y.a.h-x.a.h);
+  const totH=ag.reduce((s,x)=>s+x.a.h,0),totC=ag.reduce((s,x)=>s+x.a.c,0),maxH=Math.max(1,...ag.map(x=>x.a.h));
+  const live=d.zones.filter(z=>z.active).length;
+  $('#stTiles').innerHTML=`<div class="tile"><small>Calore totale ${per===1?'oggi':'in '+per+' giorni'}</small><b>${hm(totH)}</b></div>`+
+    `<div class="tile"><small>Cicli</small><b>${totC}</b></div>`+
+    `<div class="tile"><small>Scalda di più</small><b>${ag[0]&&ag[0].a.h?esc(ag[0].z.name):'—'}</b></div>`+
+    `<div class="tile"><small>Ora chiedono calore</small><b>${live}</b></div>`;
+  $('#stNote').textContent=d.enabled===false?'Statistiche spente: non si registra niente e la flash non viene scritta. I dati già salvati restano.':!d.clock?'In attesa dell’orario da internet: senza, le statistiche non vengono registrate.':'Il calore somma il tempo in cui ogni zona ha chiesto calore: zone diverse possono scaldare nello stesso momento.';
+  $('#stZones').innerHTML=ag.map(({z,a})=>{
+    const pct=a.o?Math.round(a.h/a.o*100):0;
+    const spark=per>1?`<div class="st-spark" aria-hidden="true">${a.days.map(h=>h?`<i style="height:${Math.max(8,Math.round(h/Math.max(1,...a.days.map(v=>v||0))*100))}%"></i>`:'<i class="z"></i>').join('')}</div>`:'';
+    return `<div class="st-z"><div class="st-z-top"><b>${esc(z.name)}${z.active?' · <span style="color:#ef7d3c">scalda ora</span>':''}</b><span>${hm(a.h)}</span></div>
+      <div class="st-bar"><i style="width:${Math.round(a.h/maxH*100)}%"></i></div>
+      <small>${a.c} ${a.c===1?'ciclo':'cicli'}${a.c?' · in media '+hm(a.h/a.c):''}${a.o?' · '+pct+'% del tempo da accesa':''}</small>
+      <small>Temperatura ${t1(a.mn)}–${t1(a.mx)} °C, media ${t1(a.av)} °C</small>${spark}</div>`;}).join('')||'<p class="hint">Nessun termostato letto finora.</p>';
+  // cicli: quelli in corso in cima
+  const rows=d.zones.filter(z=>z.active).map(z=>`<div class="st-c live"><b>${esc(z.name)}</b><span class="d">da ${hm((d.now-z.active.s)/60)}</span>
+    <small>${stWhen(z.active.s)} · ${t1(z.active.t0)} → ${t1(z.active.t)} °C, setpoint ${t1(z.active.sp)} °C</small><span class="chip">in corso</span></div>`);
+  const cutE=d.now-per*86400;
+  for(const c of d.cycles){if(per>1&&c[0]<cutE)break;if(per===1&&new Date(c[0]*1000).toDateString()!==new Date(d.now*1000).toDateString())break;
+    const [s,dur,z,f,t0,te,tmin,sp]=c;
+    rows.push(`<div class="st-c"><b>${esc(names.get(z)||'Zona '+z)}</b><span class="d">${hm(dur/60)}</span>
+      <small>${stWhen(s)} · ${t1(t0)} → ${t1(te)} °C${tmin<t0?' (minima '+t1(tmin)+')':''}, setpoint ${t1(sp)} °C${f&4?' · spenta a mano':f&8?' · dati interrotti':''}</small><span class="chip">${stCause(f,t0,sp)}</span></div>`);
+    if(rows.length>=60)break;}
+  $('#stCycles').innerHTML=rows.join('')||`<p class="hint">Nessun ciclo ${per===1?'oggi':'nel periodo'}.</p>`;
+  const m=d.mem;
+  $('#stMem').textContent=`${m.cycles} di ${m.cycles_cap} cicli · ${m.days} di ${m.days_cap} giornate · spazio riservato ${Math.round(m.bytes/1024)} KB, flash libera ${Math.round(m.fs_free/1024)} KB`;
+}
+async function loadStats(){
+  if(ST.busy||S.tab!=='sta'||document.hidden)return;ST.busy=true;
+  try{const r=await fetch('/api/stats?days=31&cycles=200',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(6000):undefined});if(r.ok){ST.data=await r.json();renderStats();}else throw 0;}
+  catch(e){setTimeout(loadStats,3000);}finally{ST.busy=false;}
+}
+$('.stseg').addEventListener('click',e=>{const b=e.target.closest('[data-per]');if(!b)return;ST.per=+b.dataset.per;try{localStorage.setItem('stper',ST.per);}catch(e){}renderStats();});
+$('#stOn').addEventListener('change',async e=>{
+  const el=e.target;el.__pend=true;$('#stOnT').textContent=el.checked?'Registra':'Spente';
+  try{const r=await fetch('/api/stats/enable?on='+(el.checked?1:0),{method:'POST'});if(!r.ok)throw new Error(await r.text());toast(el.checked?'Statistiche attive':'Statistiche spente','ok');}
+  catch(err){el.checked=!el.checked;toast('Non salvato: '+(err.message||err),'err');}
+  finally{el.__pend=false;loadStats();}
+});
+$('#stReset').addEventListener('click',async()=>{
+  if(!await confirmAsk({title:'Azzerare le statistiche?',body:'Si cancellano tutti i cicli e i totali giornalieri salvati sull’ESP32. Non si può annullare.',yes:'Azzera',danger:true}))return;
+  try{const r=await fetch('/api/stats/reset',{method:'POST'});if(!r.ok)throw new Error(await r.text());toast('Statistiche azzerate','ok');ST.data=null;loadStats();}
+  catch(e){toast(e.message||String(e),'err');}
+});
+$('#tabs').addEventListener('click',()=>setTimeout(()=>{if(S.tab==='sta')loadStats();if(S.tab==='set')mqLoad();},60));
+setInterval(loadStats,30000);
+
+/* ---- Home Assistant (MQTT) ---- */
+let mqFilled=false;
+async function mqLoad(){
+  if(S.tab!=='set'||document.hidden||$('[data-setpane="esp"]').hidden)return;
+  try{
+    const c=await (await fetch('/api/mqtt',{cache:'no-store'})).json();
+    if(!mqFilled){mqFilled=true;$('#mqEn').checked=c.en;$('#mqHost').value=c.host||'';$('#mqPort').value=c.port||1883;$('#mqUser').value=c.user||'';
+      $('#mqPass').placeholder=c.has_pass?'salvata (lascia vuoto per non cambiarla)':'password';}
+    const rc={'-4':'il broker non risponde','-2':'broker non raggiungibile','-1':'connessione chiusa','4':'utente o password sbagliati','5':'utente non autorizzato','2':'nome client rifiutato'};
+    const st=$('#mqSt');
+    st.textContent=c.state==='connected'?`Collegato da ${fmtDur(c.up_s)} · ${c.published} messaggi inviati · ${c.cmds} comandi ricevuti`+(c.last_cmd?' · ultimo: '+c.last_cmd:''):
+      c.state==='connecting'?'Collegamento in corso…':c.state==='error'?'Non collegato: '+(rc[String(c.rc)]||'errore '+c.rc)+'. Riprova da solo.':'Collegamento spento.';
+    st.className='wsrec-st '+(c.state==='connected'?'ok':c.state==='error'?'warn':'');
+  }catch(e){}
+}
+setInterval(mqLoad,5000);
+$('.setseg').addEventListener('click',()=>setTimeout(mqLoad,50));
+$('#mqForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const host=$('#mqHost').value.trim()||$('#mqHost').placeholder,b=new URLSearchParams({en:$('#mqEn').checked?1:0,host,port:$('#mqPort').value||1883,user:$('#mqUser').value.trim()});
+  if($('#mqPass').value)b.set('pass',$('#mqPass').value);
+  try{const r=await fetch('/api/mqtt',{method:'POST',body:b});if(!r.ok)throw new Error(await r.text());
+    $('#mqHost').value=host;$('#mqPass').value='';mqFilled=false;toast($('#mqEn').checked?'Salvato: collegamento in corso':'Salvato: collegamento spento','ok');setTimeout(mqLoad,1500);}
+  catch(err){toast('Non salvato: '+(err.message||err),'err');}
+});
+
+/* ---- watchdog del webserver ---- */
+const fmtDur=s=>s==null?'—':s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
+function renderWsRecover(j){
+  const r=j.ws_recover;if(!r)return;
+  const on=$('#wsRecOn');if(on!==document.activeElement&&!on.__pend)on.checked=!!r.on;
+  const st=$('#wsRecSt');let t='',cls='';
+  if(j.ws_online){t=r.recovered?`In rete. Ricollegato ${r.recovered} ${r.recovered===1?'volta':'volte'} dall’ESP32 da quando è acceso.`:'In rete: niente da fare.';cls='ok';}
+  else if(r.offline_s==null)t='In attesa del primo controllo.';
+  else if(j.ws_bus_poll_age_s==null||j.ws_bus_poll_age_s>10){t='Fuori rete da '+fmtDur(r.offline_s)+' e assente anche sul bus: va controllato di persona (alimentazione o cavo).';cls='warn';}
+  else if(!r.on){t='Fuori rete da '+fmtDur(r.offline_s)+'. Ripristino automatico spento.';cls='warn';}
+  else if(!r.attempts)t='Fuori rete da '+fmtDur(r.offline_s)+'. Primo tentativo dopo 5 minuti'+(r.offline_s<300?' (tra '+fmtDur(300-r.offline_s)+')':'')+'.';
+  else{t=`Fuori rete da ${fmtDur(r.offline_s)}. Tentativi: ${r.attempts}, l’ultimo ${fmtDur(r.last_s)} fa`+(r.next_s!=null?`, il prossimo tra ${fmtDur(r.next_s)}`:'')+'.';cls='warn';}
+  if(r.msg&&!j.ws_online)t+=' Esito: '+r.msg+'.';
+  st.textContent=t;st.className='wsrec-st '+cls;
+  $('#wsRecNow').hidden=!!j.ws_online;
+}
+$('#wsRecOn').addEventListener('change',async e=>{
+  const el=e.target;el.__pend=true;
+  try{const r=await fetch('/api/webserver/recover?on='+(el.checked?1:0),{method:'POST'});if(!r.ok)throw new Error(await r.text());toast(el.checked?'Ripristino automatico acceso':'Ripristino automatico spento','ok');}
+  catch(err){el.checked=!el.checked;toast('Non salvato: '+(err.message||err),'err');}
+  finally{el.__pend=false;}
+});
+$('#wsRecNow').addEventListener('click',async e=>{
+  const b=e.currentTarget;b.disabled=true;
+  try{const r=await fetch('/api/webserver/recover',{method:'POST'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'errore');toast('Richiesta di ricollegamento inviata al webserver','ok');}
+  catch(err){toast(err.message||String(err),'err');}
+  finally{setTimeout(()=>b.disabled=false,4000);}
+});
+
+/* ---- occhio per mostrare/nascondere le password ---- */
+document.querySelectorAll('input[type=password]').forEach(inp=>{
+  const w=document.createElement('div');w.className='pw-wrap';inp.before(w);w.appendChild(inp);
+  const b=document.createElement('button');b.type='button';b.className='pw-eye';
+  const set=show=>{inp.type=show?'text':'password';b.innerHTML=`<svg class="ic"><use href="#i-${show?'eyeoff':'eye'}"/></svg>`;b.setAttribute('aria-label',show?'Nascondi password':'Mostra password');b.setAttribute('aria-pressed',show);};
+  b.addEventListener('click',()=>{set(inp.type==='password');inp.focus();});
+  set(false);w.appendChild(b);
+  if(inp.form)inp.form.addEventListener('submit',()=>set(false));
+});
+
+/* ---- tema giorno / notte ---- */
+const darkMq=matchMedia('(prefers-color-scheme: light)');
+function themePref(){try{return localStorage.getItem('theme')||'auto';}catch(e){return 'auto';}}
+function applyTheme(pref){
+  const light=pref==='light'||(pref==='auto'&&darkMq.matches);
+  document.documentElement.dataset.theme=light?'light':'dark';
+  $('#themeColor').setAttribute('content',light?'#edf1f4':'#0b0e12');
+  $('#themeBtn').innerHTML=`<svg class="ic"><use href="#i-${light?'moon':'sun'}"/></svg>`;
+  $('#themeBtn').setAttribute('aria-label',light?'Passa al tema notte':'Passa al tema giorno');
+  $$('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===pref));
+}
+function setTheme(pref){try{localStorage.setItem('theme',pref);}catch(e){}applyTheme(pref);}
+darkMq.addEventListener('change',()=>{if(themePref()==='auto')applyTheme('auto');});
+$('#themeBtn').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light'));
+document.querySelector('.tseg[aria-label="Tema"]').addEventListener('click',e=>{const b=e.target.closest('[data-theme-set]');if(b)setTheme(b.dataset.themeSet);});
+/* ---- Impostazioni divise: impianto Airzone / gateway ESP32 (la scelta resta salvata) ---- */
+function setPane(id){
+  $$('[data-setpane]').forEach(p=>p.hidden=p.dataset.setpane!==id);
+  $$('[data-setpane-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.setpaneBtn===id));
+  try{localStorage.setItem('setpane',id);}catch(e){}
+}
+$('.setseg').addEventListener('click',e=>{const b=e.target.closest('[data-setpane-btn]');if(b){setPane(b.dataset.setpaneBtn);window.scrollTo({top:0,behavior:'instant'});}});
+try{setPane(localStorage.getItem('setpane')==='esp'?'esp':'az');}catch(e){setPane('az');}
+applyTheme(themePref());
+
+/* ---- azioni ---- */
+async function setRole(auto){
+  try{const r=await fetch('/api/mode?m='+(auto?'auto':'passivo'));if(!r.ok)throw 0;toast(auto?'Modalità automatica attiva':'Gateway in ascolto','ok');setTimeout(poll,600);}
+  catch(e){toast('Cambio di ruolo non riuscito','err');}
+}
+$('#modeBtn').addEventListener('click',()=>{if(S.st)setRole(!(S.st.auto_master??(S.st.busmode==='MASTER'||S.st.pending)));});
+$('#roleRadios').addEventListener('change',e=>setRole(e.target.value==='auto'));
+async function scan(){try{const r=await fetch('/api/scan');toast(await r.text(),'info');setTimeout(poll,1500);}catch(e){toast('Scansione non avviata','err');}}
+$('#scanBtn').addEventListener('click',scan);
+$('#emptyScan').addEventListener('click',scan);
+$('#emptyTest').addEventListener('click',()=>{setTab('dbg');setTimeout(()=>$('#stBtn').click(),400);});
+$('#bBusTest').addEventListener('click',()=>{setTab('dbg');setTimeout(()=>$('#stBtn').click(),400);});
+$('#restartBtn').addEventListener('click',async()=>{
+  if(!await confirmAsk({title:'Riavviare la scheda?',body:'Resta spenta una quindicina di secondi, poi torna da sola con le stesse impostazioni.',yes:'Riavvia'}))return;
+  try{await fetch('/api/restart');}catch(e){}
+  waitReboot();
+});
+$('#stallBtn').addEventListener('click',async()=>{
+  if(!await confirmAsk({title:'Provare il watchdog?',body:'La scheda si blocca apposta per 12 secondi, poi il watchdog la riavvia da sola. Serve a verificare che il ripristino automatico funzioni.',yes:'Avvia la prova',danger:true}))return;
+  try{await fetch('/api/stalltest');}catch(e){}
+  waitReboot('Mi sono bloccato apposta: il watchdog mi riavvia entro 10 secondi.');
+});
+$('#saveBtn').addEventListener('click',async()=>{
+  try{const j=await fetch('/api/save').then(r=>r.json());toast('Salvati '+j.salvati+' frame su flash','ok');setTimeout(poll,500);}
+  catch(e){toast('Salvataggio non riuscito','err');}
+});
+$('#verifyWebserver').addEventListener('click',async ()=>{
+  try{
+    const r=await fetch('/api/webserver/check',{method:'POST'});
+    if(!r.ok)throw new Error(await r.text());
+    toast('Verifica LAN in corso');setTimeout(poll,2300);
+  }catch(e){toast(e.message,'err');}
+});
+$('#wifiScanBtn').addEventListener('click',async ()=>{
+  const button=$('#wifiScanBtn'), group=$('#wifiScanResults'), select=$('#wifiNetwork');
+  button.disabled=true;group.hidden=true;txt('wifiScanStatus','Scansione in corso…');
+  try{
+    const started=await fetch('/api/wifi/scan',{method:'POST'});
+    if(!started.ok)throw new Error(await started.text());
+    for(let i=0;i<20;i++){
+      await new Promise(r=>setTimeout(r,700));
+      const response=await fetch('/api/wifi/scan',{cache:'no-store'});
+      if(!response.ok)throw new Error(await response.text());
+      const scan=await response.json();
+      if(scan.scanning)continue;
+      const networks=scan.networks??[];
+      select.replaceChildren(new Option('Seleziona una rete',''));
+      for(const net of networks){
+        const opt=new Option(net.ssid+' · '+net.rssi+' dBm'+(net.open?' · aperta':''),net.ssid);
+        opt.dataset.open=String(net.open);select.add(opt);
+      }
+      group.hidden=!networks.length;
+      txt('wifiScanStatus',networks.length?'':'Nessuna rete rilevata');
+      return;
+    }
+    throw new Error('Scansione scaduta');
+  }catch(e){txt('wifiScanStatus',e.message||'Scansione non disponibile');}
+  finally{button.disabled=false;}
+});
+$('#wifiNetwork').addEventListener('change',e=>{
+  if(!e.target.value)return;
+  $('#nSsid').value=e.target.value;
+  $('#nPass').value='';
+  if(e.target.selectedOptions[0].dataset.open!=='true')$('#nPass').focus();
+});
+$('#wifiForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const s=$('#nSsid'),p=$('#nPass'),ssid=s.value;
+  s.classList.toggle('err',!ssid);
+  if(!ssid){toast('Scrivi il nome della rete','err');s.focus();return;}
+  if(!await confirmAsk({title:'Cambiare rete WiFi?',body:'La scheda si riconnetterà a "'+ssid+'". Se è un\'altra rete, questa pagina smetterà di rispondere.',yes:'Salva e riconnetti'}))return;
+  try{
+    const r=await fetch('/api/wifi',{method:'POST',body:new URLSearchParams({ssid,pass:p.value})});
+    if(!r.ok)throw new Error(await r.text());
+    p.value='';
+  }catch(e){toast(e.message||'Salvataggio non riuscito','err');return;}
+  S.booting=true;clearTimeout(pollTimer);txt('bootMsg','Mi riconnetto a '+ssid+'… la pagina si ricarica da sola.');$('#boot').hidden=false;
+  await new Promise(r=>setTimeout(r,10000));location.reload();
+});
+$('#stBtn').addEventListener('click',async()=>{
+  const b=$('#stBtn'),res=$('#stRes');b.disabled=true;res.hidden=false;
+  const ban=c=>{$('#stBan').className='banner '+c;$('#stBanIco').setAttribute('href',c==='bad'||c==='warn'?'#i-alert':'#i-check');};
+  ban('info');$('#stBanIco').setAttribute('href','#i-info');$('#stVerdict').className='stx';txt('stVerdict','Test in corso…');$('#stMet').innerHTML='';$('#stHex').textContent='';
+  try{
+    const j=await fetch('/api/selftest').then(r=>r.json());
+    const kind=j.echo_n===4?'ok':(j.echo_n>0?'warn':'bad');
+    txt('stVerdict',j.verdict);$('#stVerdict').className='stx '+(kind==='ok'?'ok':'bad');ban(kind==='ok'?'info':kind);
+    if(j.echo_n!==undefined) $('#stMet').innerHTML=[['Linea a riposo',j.idle_hi+'% alta'],['Driver acceso',j.drv_hi+'% alta'],['Pin DE',j.de_pin?'pilotato ✓':'basso'],['Eco',j.echo_n+' / 4 byte'],['Rumore a riposo',j.noise_n+' byte']]
+      .map(([k,v])=>`<div class="tile"><small>${k}</small><b>${v}</b></div>`).join('');
+    $('#stHex').textContent=[j.echo_hex?'eco: '+j.echo_hex:'',j.noise_hex?'rumore: '+j.noise_hex:''].filter(Boolean).join('\n');
+  }catch(e){txt('stVerdict','Test non eseguito: gateway non raggiungibile.');$('#stVerdict').className='stx bad';ban('bad');}
+  b.disabled=false;setTimeout(poll,500);
+});
+const recAct=async q=>{try{toast(await fetch(q).then(r=>r.text()),'info');setTimeout(poll,600);}catch(e){toast('Comando non riuscito','err');}};
+$('#recOn').addEventListener('click',()=>recAct('/api/rec?on=1'));
+$('#recOff').addEventListener('click',()=>recAct('/api/rec?on=0'));
+$('#replayBtn').addEventListener('click',()=>recAct('/api/replay'));
+$('#recClr').addEventListener('click',()=>recAct('/api/recclear'));
+
+
+/* ---- impostazioni avanzate ---- */
+const TIER=['','utente','avanzato','installatore'];
+const ADV={
+  'system.proportional_opening':['Apertura proporzionale serrande'],
+  'system.auto_dst':['Ora legale automatica'],
+  'system.centralized_controller':['Controllo centralizzato'],
+  'system.easyzone_mode':['Modalità Easyzone'],
+  'system.relay_o1':['Relè O1'],
+  'system.relay_o2':['Relè O2'],
+  'system.cool_setpoint_min':['Setpoint minimo in raffrescamento','temp'],
+  'system.heat_setpoint_max':['Setpoint massimo in riscaldamento','temp'],
+  'system.cai_priority':['Priorità unità canalizzata (CAI)'],
+  'system.radio_channel':['Canale radio alternativo'],
+  'system.filter_reset':['Azzera il contatore del filtro'],
+  'system.filter_warning':['Avviso pulizia filtro'],
+  'system.qadapt':['Q‑Adapt (portata d’aria)',['Standard','Potenza','Silenzio','Minimo','Massimo']],
+  'system.d1_input':['Ingresso digitale D1',['Disattivato','Allarme ponte','Allarme acustico NC','Allarme acustico NO']],
+  'system.standby_cool':['Standby in raffrescamento'],
+  'system.standby_heat':['Standby in riscaldamento'],
+  'system.filter_hours':['Ore di funzionamento del filtro','h'],
+  'zone.basic_mode':['Modalità base del termostato'],
+  'zone.master':['Zona master'],
+  'zone.cool_stage':['Stadio di raffrescamento',['Spento','Aria']],
+  'zone.offset_cool':['Correzione temperatura (freddo)','offset'],
+  'zone.offset_heat':['Correzione temperatura (caldo)','offset'],
+  'zone.ionizer_mode':['Ionizzatore',['Spento','Acceso','Automatico']],
+  'iaq.vmc':['VMC'],'iaq.vent_continuous':['Ventilazione continua'],'iaq.leds':['LED del sensore'],
+  'iaq.factory_reset':['Ripristino di fabbrica del sensore'],'iaq.renew_air':['Ricambio aria'],'iaq.free_cooling':['Free cooling'],
+  'iaq.vmin':['Tensione minima ventilatore','volt'],'iaq.vmax':['Tensione massima ventilatore','volt'],
+  'iaq.weight_rh':['Peso umidità','%'],'iaq.weight_co2':['Peso CO₂','%'],'iaq.weight_tvoc':['Peso TVOC','%'],
+  'iaq.weight_pm10':['Peso PM10','%'],'iaq.weight_pm2_5':['Peso PM2.5','%'],'iaq.weight_t':['Peso temperatura','%'],
+  'iaq.heat_delta':['Delta riscaldamento','°C'],'iaq.cool_delta':['Delta raffrescamento','°C'],
+  'iaq.rh_low_gm':['Umidità bassa · buona→media','%'],'iaq.rh_low_mb':['Umidità bassa · media→scarsa','%'],
+  'iaq.rh_high_gm':['Umidità alta · buona→media','%'],'iaq.rh_high_mb':['Umidità alta · media→scarsa','%'],
+  'iaq.co2_gm':['CO₂ · buona→media','co2'],'iaq.co2_mb':['CO₂ · media→scarsa','co2'],
+  'iaq.pm2_5_gm':['PM2.5 · buona→media','µg/m³'],'iaq.pm2_5_mb':['PM2.5 · media→scarsa','µg/m³'],
+  'iaq.pm10_gm':['PM10 · buona→media','x10µg'],'iaq.pm10_mb':['PM10 · media→scarsa','x10µg'],
+  'iaq.tvoc_gm':['TVOC · buona→media','x10ppb'],'iaq.tvoc_mb':['TVOC · media→scarsa','x10ppb'],
+  'iaq.hum_control':['Controllo umidità'],'iaq.renew_interval':['Intervallo di ricambio','min'],'iaq.renew_work_time':['Durata del ricambio','min'],
+  'outlet.zone':['Zona associata'],'outlet.heat_stage':['Stadio caldo'],'outlet.cool_stage':['Stadio freddo'],'outlet.fancoil':['Fancoil'],
+};
+// Spiegazione breve di ogni parametro (italiano semplice).
+const DESC={
+  'system.proportional_opening':'Le serrande delle zone ad aria si aprono in proporzione alla richiesta invece che tutto o niente.',
+  'system.auto_dst':'Passa da solo all’ora legale e all’ora solare.',
+  'system.centralized_controller':'Permette a un comando centrale di gestire tutte le zone insieme.',
+  'system.easyzone_mode':'Modalità per i sistemi Easyzone (unità canalizzata con serrande motorizzate).',
+  'system.relay_o1':'Impostazione del relè O1 della centrale, non il suo stato: con la caldaia in richiesta resta a 0. Lasciala com’è se non sai cosa fa.',
+  'system.relay_o2':'Impostazione del relè O2 della centrale, non il suo stato: con la caldaia in richiesta resta a 0. Lasciala com’è se non sai cosa fa.',
+  'system.cool_setpoint_min':'Il setpoint più basso impostabile dai termostati in raffrescamento.',
+  'system.heat_setpoint_max':'Il setpoint più alto impostabile dai termostati in riscaldamento.',
+  'system.cai_priority':'Con unità canalizzata e radiante insieme, dà la precedenza all’unità ad aria.',
+  'system.radio_channel':'Canale radio di riserva per i termostati senza fili, in caso di disturbi.',
+  'system.filter_reset':'Dopo la pulizia del filtro dell’unità ad aria, azzera il conteggio delle ore.',
+  'system.filter_warning':'Mostra sui termostati l’avviso di pulizia del filtro.',
+  'system.qadapt':'Portata d’aria dell’unità canalizzata in base a quante zone sono aperte.',
+  'system.d1_input':'Funzione dell’ingresso digitale D1 della centrale (per esempio un allarme).',
+  'system.standby_cool':'Comportamento dell’unità in raffrescamento quando nessuna zona chiede.',
+  'system.standby_heat':'Comportamento del generatore in riscaldamento quando nessuna zona chiede.',
+  'system.filter_hours':'Ore di funzionamento accumulate dal filtro dell’unità ad aria.',
+  'zone.basic_mode':'Il termostato mostra solo accensione e setpoint, senza menu.',
+  'zone.master':'Questo termostato sceglie la modalità (caldo o spento) per tutto l’impianto.',
+  'zone.cool_stage':'Come raffresca questa zona.',
+  'zone.offset_cool':'Corregge la temperatura letta da questo termostato in raffrescamento (−2,5…+2,5 °C).',
+  'zone.offset_heat':'Corregge la temperatura letta da questo termostato in riscaldamento (−2,5…+2,5 °C). Utile se segna più o meno del reale.',
+  'zone.ionizer_mode':'Ionizzatore dell’aria nella zona (solo impianti ad aria).',
+  'outlet.zone':'Zona collegata a questa uscita.','outlet.heat_stage':'L’uscita si attiva in riscaldamento.','outlet.cool_stage':'L’uscita si attiva in raffrescamento.','outlet.fancoil':'L’uscita comanda un fancoil.',
+};
+// Parametri delle unità ad aria canalizzata: nascosti se l'impianto è solo radiante.
+const AIR_FIELDS=['system.proportional_opening','system.easyzone_mode','system.cai_priority','system.filter_reset','system.filter_warning','system.qadapt','system.filter_hours','zone.ionizer_mode'];
+// Parametri legati a una funzione dell'impianto: se il registro dei modi (0x0055) dice che la
+// funzione non c'è, finiscono nel gruppo «non usati da questo impianto».
+const NEEDS={
+  cool:['system.cool_setpoint_min','system.standby_cool','zone.cool_stage','zone.offset_cool','iaq.free_cooling','iaq.cool_delta','outlet.cool_stage'],
+  heat:['system.heat_setpoint_max','system.standby_heat','zone.offset_heat','iaq.heat_delta','outlet.heat_stage'],
+};
+const CAP_TXT={cool:'il raffrescamento',heat:'il riscaldamento',air:'un’unità ad aria canalizzata'};
+function plantCaps(m){
+  if(m==null)return null;                      // modi non ancora letti: si mostra tutto
+  const c={heat:!!(m>>5&1),cool:!!(m>>9&1),vent:!!(m>>3&1),dry:!!(m>>6&1)};
+  c.air=c.vent||c.dry||c.cool;
+  return c;
+}
+function fieldUnused(id,caps){
+  if(!caps)return null;
+  for(const k in NEEDS)if(NEEDS[k].includes(id)&&!caps[k])return k;
+  if(AIR_FIELDS.includes(id)&&!caps.air)return 'air';
+  return null;
+}
+// conversione valore grezzo ↔ valore mostrato
+const SCALE={temp:[0.1,'°C',0.5],volt:[0.1,'V',0.1],co2:[50,'ppm',50],'x10µg':[10,'µg/m³',10],'x10ppb':[10,'ppb',10]};
+const advState={data:null,zone:null,timer:0,busy:false,inst:false,info:new Set(),pend:{}};
+try{advState.inst=localStorage.getItem('advInst')==='1';}catch(e){}
+function advControl(def,raw,ctx){
+  const [label,fmt]=ADV[def.id]||[def.id];
+  const off=raw==null;
+  const attrs=`data-field="${def.id}" data-ctx="${ctx}"`;
+  if(def.kind===3)return `<button class="btn sm" type="button" ${attrs} data-cmd="1">Esegui</button>`;
+  if(def.kind===0)return off?'<span class="na">non letto</span>':`<label class="sw"><input type="checkbox" ${attrs} ${raw?'checked':''} aria-label="${label}"><i></i></label>`;
+  // valore letto ma assente dalla tabella: lo mostra com'è, senza poterlo riscrivere
+  const unknown=n=>!off&&raw>=n?`<option value="" selected>valore ${raw} (non in tabella)</option>`:'';
+  // opzioni a due valori del tipo spento/acceso: interruttore a pallino come accendi/spegni
+  if(Array.isArray(fmt)&&fmt.length===2&&/^(Off|Spento|No|Disattivat[oa])$/.test(fmt[0])&&(off||raw===0||raw===1))
+    return off?'<span class="na">non letto</span>':`<label class="sw"><input type="checkbox" ${attrs} ${raw?'checked':''} aria-label="${label}: ${fmt[1]}"><i></i></label>`;
+  if(Array.isArray(fmt))return `<select ${attrs} aria-label="${label}">${off?'<option value="">—</option>':''}${unknown(fmt.length)}${fmt.map((o,v)=>`<option value="${v}" ${raw===v?'selected':''}>${o}</option>`).join('')}</select>`;
+  if(fmt==='offset')return `<select ${attrs} aria-label="${label}">${off?'<option value="">—</option>':''}${unknown(11)}${Array.from({length:11},(_,v)=>`<option value="${v}" ${raw===v?'selected':''}>${(v*0.5-2.5>0?'+':'')+(v*0.5-2.5).toFixed(1)} °C</option>`).join('')}</select>`;
+  const sc=SCALE[fmt],k=sc?sc[0]:1,unit=sc?sc[1]:(fmt||''),step=sc?sc[2]:1;
+  const shown=off?'':+(raw*k).toFixed(2);
+  return `<input type="number" ${attrs} data-k="${k}" min="0" max="${+(def.max*k).toFixed(2)}" step="${step}" value="${shown}" placeholder="—" aria-label="${label}"><span class="na">${unit}</span><button class="btn sm" type="button" data-apply="${def.id}" data-ctx="${ctx}">Applica</button>`;
+}
+function advRows(defs,values,ctx){
+  // correzione temperatura a 15 (nibble tutto a 1, fuori scala 0–10): la centrale non la usa → riga nascosta
+  defs=defs.filter(def=>!((ADV[def.id]||[])[1]==='offset'&&values&&values[def.id]===15));
+  return defs.map(def=>{
+    const [label]=ADV[def.id]||[def.id];
+    const raw=values?values[def.id]:null;
+    const desc=DESC[def.id]||'',tag='';   // niente etichetta "installatore" né registro/bit: siamo già nella sezione installatore
+    const meta=raw==null&&def.kind!==3?'<small>non ancora letto</small>':'';
+    const open=advState.info.has(def.id);
+    const ib=desc?`<button class="info-b" type="button" data-info="${def.id}" aria-label="Cosa fa" aria-expanded="${open}">i</button>`:'';
+    return `<div class="adv-row${open?' info-on':''}"><div class="lbl"><b>${label}${ib}${tag}</b>${desc?`<span class="desc">${desc}</span>`:''}${meta}</div><div class="ctl">${advControl(def,raw,ctx)}</div></div>`;
+  }).join('');
+}
+// Vista semplice: solo ciò che serve all'utente, raggruppato per scopo.
+const PS_TEXT={
+  'system.auto_dst':['Ora legale automatica','Cambia da sola tra ora legale e ora solare.'],
+  'system.heat_setpoint_max':['Temperatura massima','Il valore più alto che si può impostare sui termostati in riscaldamento.'],
+  'system.cool_setpoint_min':['Temperatura minima','Il valore più basso che si può impostare sui termostati in raffrescamento.'],
+};
+function psInfo(key){return `<button class="info-b" type="button" data-psinfo="${key}" aria-label="Cosa fa">i</button>`;}
+function psItem(key,label,sub,ctl,desc){
+  const open=advState.info.has(key);
+  return `<div class="ps-item${open?' info-on':''}"><div class="ps-row"><div class="nm2">${label}${desc?psInfo(key):''}${sub?`<small>${sub}</small>`:''}</div>${ctl}</div>${desc?`<div class="ps-desc">${desc}</div>`:''}</div>`;
+}
+function psToggle(id,ctx,raw){
+  return raw==null?'<span class="ps-na">—</span>':`<label class="sw"><input type="checkbox" data-field="${id}" data-ctx="${ctx}" ${raw?'checked':''}><i></i></label>`;
+}
+function psStepper(id,ctx,raw,min,max){
+  const k=id+'|'+ctx,pend=advState.pend[k];
+  const v=pend!=null?pend.v:raw;
+  if(v==null)return '<span class="ps-na">non letto</span>';
+  return `<div class="step" data-pstep="${id}" data-ctx="${ctx}" data-min="${min}" data-max="${max}"><button class="st" type="button" data-d="-5" aria-label="Abbassa">−</button><b class="spv${pend?' pending':''}">${(v/10).toFixed(1)}°</b><button class="st" type="button" data-d="5" aria-label="Alza">+</button></div>`;
+}
+function renderPlantSimple(d){
+  const caps=plantCaps(d.modes_available),sys=d.system||{};
+  let gen='';
+  gen+=psItem('system.auto_dst',PS_TEXT['system.auto_dst'][0],'',psToggle('system.auto_dst','s',sys['system.auto_dst']),PS_TEXT['system.auto_dst'][1]);
+  if(!caps||caps.heat)gen+=psItem('system.heat_setpoint_max',PS_TEXT['system.heat_setpoint_max'][0],'',psStepper('system.heat_setpoint_max','s',sys['system.heat_setpoint_max'],150,300),PS_TEXT['system.heat_setpoint_max'][1]);
+  if(!caps||caps.cool)gen+=psItem('system.cool_setpoint_min',PS_TEXT['system.cool_setpoint_min'][0],'',psStepper('system.cool_setpoint_min','s',sys['system.cool_setpoint_min'],150,300),PS_TEXT['system.cool_setpoint_min'][1]);
+  let html=`<div class="ps-group"><h3>Generale</h3><div class="ps-list">${gen}</div></div>`;
+  if(d.zones.length){
+    const rows=d.zones.map(z=>psItem('zb'+z.n,esc(z.name||('Zona '+z.n)),'',psToggle('zone.basic_mode','z'+z.n,z.values?.['zone.basic_mode']),'')).join('');
+    const open=advState.info.has('zone.basic_mode');
+    html+=`<div class="ps-group"><h3>Menu semplificato ${psInfo('zone.basic_mode')}</h3>${open?'<p class="ps-desc" style="display:block;padding:0 2px 10px">Il termostato acceso mostra solo accensione e temperatura, senza gli altri menu. Utile per stanze di bambini o ospiti.</p>':''}<div class="ps-list">${rows}</div></div>`;
+  }
+  const box=$('#plantSimple');
+  if(box.__h!==html){box.__h=html;box.innerHTML=html;}
+}
+$('#plantSimple').addEventListener('change',e=>{
+  const el=e.target.closest('[data-field]');if(!el)return;
+  sendField(el.dataset.field,el.dataset.ctx,el.checked?1:0);
+});
+$('#plantSimple').addEventListener('click',e=>{
+  const ib=e.target.closest('[data-psinfo]');
+  if(ib){const k=ib.dataset.psinfo;if(advState.info.has(k))advState.info.delete(k);else advState.info.add(k);$('#plantSimple').__h='';renderPlantSimple(advState.data);return;}
+  const st=e.target.closest('.st');if(!st)return;
+  const box=st.closest('[data-pstep]'),id=box.dataset.pstep,ctx=box.dataset.ctx,k=id+'|'+ctx;
+  const cur=advState.pend[k]?.v??advState.data?.system?.[id];if(cur==null)return;
+  const v=Math.max(+box.dataset.min,Math.min(+box.dataset.max,cur+ +st.dataset.d));
+  clearTimeout(advState.pend[k]?.t);
+  advState.pend[k]={v,t:setTimeout(async()=>{
+    await sendField(id,ctx,v);
+    setTimeout(()=>{if(advState.pend[k]?.v===v)delete advState.pend[k];$('#plantSimple').__h='';if(advState.data)renderPlantSimple(advState.data);},2500);
+  },900)};
+  $('.spv',box).textContent=(v/10).toFixed(1)+'°';$('.spv',box).classList.add('pending');
+});
+function renderAdvanced(d){
+  renderPlantSimple(d);
+  if(advState.busy)return;
+  if(!advState.inst){$('#advBody').__h='';$('#advBody').innerHTML='';return;}
+  const box=$('#advBody');
+  if(box.contains(document.activeElement)&&document.activeElement.matches('input[type=number],select'))return;
+  const caps=plantCaps(d.modes_available);
+  advState.caps=caps;
+  const shown=f=>advState.inst||f.tier<3;
+  // già regolabili sopra (Generale, Menu semplificato): qui non si ripetono
+  const SIMPLE_IDS=new Set(['system.auto_dst','system.heat_setpoint_max','system.cool_setpoint_min','zone.basic_mode']);
+  const by=scope=>d.defs.filter(f=>f.id.startsWith(scope+'.')&&!fieldUnused(f.id,caps)&&shown(f)&&!SIMPLE_IDS.has(f.id));
+  if(!advState.zone||!d.zones.some(z=>z.n===advState.zone))advState.zone=d.zones[0]?.n??null;
+  const zone=d.zones.find(z=>z.n===advState.zone);
+  let html=`<div class="adv-group"><h3>${ic('house')}Sistema · centrale ${d.central}</h3>${advRows(by('system'),d.system,'s')}</div>`;
+  if(d.zones.length)html+=`<div class="adv-group"><h3>${ic('thermo')}Parametri della zona<select id="advZone" aria-label="Zona da modificare">${d.zones.map(z=>`<option value="${z.n}" ${z.n===advState.zone?'selected':''}>${(z.name||'Zona '+z.n).replace(/[<&]/g,'')}</option>`).join('')}</select></h3>${advRows(by('zone'),zone?.values,'z'+(zone?.n??0))}</div>`;
+  if(d.iaq)html+=`<div class="adv-group"><h3>${ic('wind')}Sensore qualità dell’aria</h3>${advRows(by('iaq'),d.iaq,'i')}</div>`;
+  for(const o of d.outlets)html+=`<div class="adv-group"><h3>${ic('bolt')}Uscita ${o.n}</h3>${advRows(by('outlet'),o.values,'o'+o.n)}</div>`;
+  // Parametri di funzioni assenti: raggruppati in fondo, chiusi.
+  const hiddenInst=d.defs.filter(f=>!shown(f)&&!fieldUnused(f.id,caps)&&(f.id.startsWith('system.')||f.id.startsWith('zone.')||(f.id.startsWith('iaq.')&&d.iaq))).length;
+  const unused=d.defs.filter(f=>advState.inst&&!SIMPLE_IDS.has(f.id)&&fieldUnused(f.id,caps)&&(f.id.startsWith('system.')||(f.id.startsWith('zone.')&&zone)||(f.id.startsWith('iaq.')&&d.iaq)));
+  if(unused.length){
+    const sys=unused.filter(f=>f.id.startsWith('system.')),zn=unused.filter(f=>f.id.startsWith('zone.')),iq=unused.filter(f=>f.id.startsWith('iaq.'));
+    const miss=[...new Set(unused.map(f=>CAP_TXT[fieldUnused(f.id,caps)]))];
+    const missing=miss.length>1?'né '+miss.join(' né '):miss[0];
+    html+=`<details class="adv-group adv-unused" ${advState.openUnused?'open':''}><summary>${ic('info')}<span class="u-t">Non usati da questo impianto (${unused.length})<small>L’impianto non ha ${missing}.</small></span></summary>`+
+      (sys.length?advRows(sys,d.system,'s'):'')+(zn.length?advRows(zn,zone?.values,'z'+(zone?.n??0)):'')+(iq.length?advRows(iq,d.iaq,'i'):'')+`</details>`;
+  }
+  if(box.__h!==html){box.__h=html;box.innerHTML=html;const u=box.querySelector('.adv-unused');if(u)u.addEventListener('toggle',()=>advState.openUnused=u.open);}
+  txt('advHint',[...box.querySelectorAll(':scope>.adv-group:not(.adv-unused) small')].some(e=>e.textContent==='non ancora letto')?'«Non ancora letto»: la centrale non ha ancora mandato quel valore; compare da solo appena arriva.':'');
+}
+async function loadAdvanced(){
+  clearTimeout(advState.timer);
+  if(S.tab!=='set'||document.hidden)return;
+  try{const d=await fetch('/api/fields',{cache:'no-store'}).then(r=>r.json());advState.data=d;renderAdvanced(d);}
+  catch(e){if(!advState.data)$('#plantSimple').innerHTML='<p class="hint">Impostazioni non disponibili</p>';}
+  advState.timer=setTimeout(loadAdvanced,5000);
+}
+async function sendField(id,ctx,value){
+  const def=advState.data?.defs.find(f=>f.id===id);if(!def)return;
+  const [label]=ADV[id]||[id];
+  if(def.tier>=3&&!await confirmAsk({title:'Modificare «'+label+'»?',body:'È un parametro da installatore: cambia il comportamento dell’impianto. Il valore viene scritto sulla centrale.',yes:'Scrivi',danger:true})){loadAdvanced();return;}
+  if(!canWrite(S.st)){toast('Sola lettura: attiva la modalità automatica','err');return;}
+  const z=ctx.startsWith('z')||ctx.startsWith('o')?'&z='+ctx.slice(1):'';
+  advState.busy=true;
+  try{await cmd(`op=field&id=${encodeURIComponent(id)}&v=${value}${z}`);}
+  finally{advState.busy=false;setTimeout(loadAdvanced,800);}
+}
+$('#advBody').addEventListener('change',e=>{
+  if(e.target.id==='advZone'){advState.zone=+e.target.value;$('#advBody').__h='';renderAdvanced(advState.data);return;}
+  const el=e.target.closest('[data-field]');if(!el||el.type==='number')return;
+  if(el.type==='checkbox')sendField(el.dataset.field,el.dataset.ctx,el.checked?1:0);
+  else if(el.value!=='')sendField(el.dataset.field,el.dataset.ctx,el.value);
+});
+$('#advBody').addEventListener('click',e=>{
+  const ib=e.target.closest('[data-info]');
+  if(ib){
+    const id=ib.dataset.info,row=ib.closest('.adv-row');
+    if(advState.info.has(id))advState.info.delete(id);else advState.info.add(id);
+    const on=advState.info.has(id);row.classList.toggle('info-on',on);ib.setAttribute('aria-expanded',on);
+    $('#advBody').__h='';return;
+  }
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cmd)return sendField(b.dataset.field,b.dataset.ctx,1);
+  if(b.dataset.apply){
+    const inp=b.parentNode.querySelector('input[type=number]');const k=+inp.dataset.k||1;
+    if(inp.value===''){toast('Inserisci un valore','err');return;}
+    const raw=Math.round(+inp.value/k);
+    sendField(b.dataset.apply,b.dataset.ctx,raw);
+  }
+});
+$('#tabs').addEventListener('click',()=>setTimeout(loadAdvanced,50));
+$('#advInstBox').open=advState.inst;
+$('#advInstBox').addEventListener('toggle',e=>{
+  advState.inst=e.target.open;
+  try{localStorage.setItem('advInst',advState.inst?'1':'0');}catch(_){}
+  if(advState.data){$('#advBody').__h='';renderAdvanced(advState.data);}
+});
+/* ---- cattura Wi-Fi del webserver ---- */
+$('#wifiCapView').addEventListener('click',async()=>{
+  try{const j=await fetch('/api/wifi/capture',{cache:'no-store'}).then(r=>r.json());
+    const box=$('#wifiCapLog');box.hidden=false;
+    box.textContent=j.frames.map(f=>`${(f.ms/1000).toFixed(1)} s · ${f.declared} byte dichiarati / ${f.len} sul bus · ${f.hex}`).join('\n')||'Nessun frame registrato';
+  }catch(e){toast('Cattura non disponibile','err');}
+});
+$('#wifiCapFull').addEventListener('click',async()=>{
+  if(!await confirmAsk({title:'Scaricare la cattura completa?',body:'Il file contiene i pacchetti Wi‑Fi in chiaro, compresa la password della rete inserita dal termostato. Conservalo in un posto sicuro.',yes:'Scarica'}))return;
+  try{const j=await fetch('/api/wifi/capture?full=1',{cache:'no-store'}).then(r=>r.json());
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,1)],{type:'application/json'}));
+    a.download='airzone_wifi_capture.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }catch(e){toast('Download non riuscito','err');}
+});
+$('#wifiCapClear').addEventListener('click',async()=>{
+  if(!await confirmAsk({title:'Cancellare la cattura Wi‑Fi?',body:'I frame registrati vengono eliminati dalla memoria e dalla flash.',yes:'Cancella',danger:true}))return;
+  try{toast(await fetch('/api/wifi/capture/clear',{method:'POST'}).then(r=>r.text()),'ok');$('#wifiCapLog').hidden=true;setTimeout(poll,300);}
+  catch(e){toast('Operazione non riuscita','err');}
+});
+
+/* ---- rete Wi-Fi del webserver impostata dall'ESP32 ---- */
+let wsNetList=[];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WS_JOB_TXT={queued:'in attesa di una pausa sul bus…',running:'in corso…',done:'',failed:''};
+function wsNetRender(d){
+  wsNetList=d.networks||[];
+  const box=$('#wsNetList'),cur=$('#wsNetSsid').value.trim();
+  const lvl=sg=>sg>=50?3:sg>=25?2:1;
+  const age=d.age_s!=null?(d.age_s<60?'adesso':`${Math.round(d.age_s/60)} min fa`):'';
+  const html=wsNetList.length?`<div class="nl-h">${wsNetList.length} reti trovate · ${age}</div>`+wsNetList.map((n,i)=>
+    `<button type="button" class="net${n.ssid===cur?' sel':''}" data-net="${i}"><span class="bars" data-l="${lvl(n.signal)}"><i></i><i></i><i></i></span><span class="nn">${esc(n.ssid)}</span><small>canale ${n.channel}</small></button>`).join(''):'';
+  if(box.__h!==html){box.__h=html;box.innerHTML=html;}
+  box.hidden=!wsNetList.length;
+  return d;
+}
+async function wsNetLoad(){const d=await fetchJ('/api/ws/wifi/networks');if(d)wsNetRender(d);return d;}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchJ(url,ms=4000){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{cache:'no-store',signal:c.signal});return await r.json();}
+  catch(e){return null;}finally{clearTimeout(t);}
+}
+// Ricerca reti in tre fasi visibili: invio sul bus, ricerca del webserver (~15 s), elenco ricevuto.
+async function wsScanRun(){
+  const btn=$('#wsNetScan'),flow=$('#wsScanFlow');
+  const step=(n,cls)=>{const e=$(`.sf-step[data-s="${n}"]`,flow);e.classList.remove('run','ok','err');if(cls)e.classList.add(cls);};
+  const bar=p=>{$('#wsScanBar').style.width=Math.min(100,p)+'%';};
+  const fail=(n,msg)=>{step(n,'err');$('#wsScanEnd').textContent=msg;if(n<3)step(3,'err');btn.disabled=false;btn.lastChild.textContent='Riprova';};
+  btn.disabled=true;flow.hidden=false;$('#wsScanEnd').textContent='Elenco ricevuto';$('#wsScanSec').textContent='';
+  [1,2,3].forEach(n=>step(n));step(1,'run');bar(4);
+  const t0=Date.now();
+  let r,t,j={};
+  try{r=await fetch('/api/ws/wifi/scan',{method:'POST'});t=await r.text();try{j=JSON.parse(t);}catch(e){}}
+  catch(e){return fail(1,'ESP32 non raggiungibile');}
+  if(!r.ok)return fail(1,j.error||t||'Richiesta rifiutata');
+  // fase 1: la richiesta passa sul bus (attende una pausa del webserver)
+  for(let i=0;;i++){
+    if(i>40)return fail(1,'Nessuna pausa libera sul bus');
+    const d=await wsNetLoad();const job=d&&d.job;
+    if(job&&job.id===j.id&&job.stage==='failed')return fail(1,job.msg);
+    if(job&&job.id===j.id&&job.stage==='done')break;
+    bar(4+i);await sleep(1000);
+  }
+  step(1,'ok');step(2,'run');
+  // fase 2: il webserver cerca e scrive l'elenco (nuovo elenco = più recente della richiesta)
+  for(let i=0;;i++){
+    const el=Math.round((Date.now()-t0)/1000);
+    $('#wsScanSec').textContent=`· ${el} s`;bar(15+el*3);
+    if(el>60)return fail(2,'Il webserver non ha restituito un elenco: è collegato al bus?');
+    const d=await wsNetLoad();
+    if(d&&d.age_s!=null&&d.age_s<=el&&d.networks.length){
+      step(2,'ok');step(3,'ok');bar(100);
+      $('#wsScanEnd').textContent=`Elenco ricevuto: ${d.networks.length} reti. Tocca quella da usare.`;
+      btn.disabled=false;btn.lastChild.textContent='Cerca di nuovo';
+      setTimeout(()=>{$('#wsNetList').scrollIntoView({behavior:'smooth',block:'nearest'});},150);
+      return;
+    }
+    await sleep(1500);
+  }
+}
+async function wsNetFollow(id,wait){
+  for(let i=0;i<40;i++){
+    const j=await wsNetLoad();
+    if(j&&j.id===id&&(j.stage==='done'||j.stage==='failed')){
+      toast(j.msg,j.stage==='done'?'ok':'err');
+      if(j.stage==='done'&&wait)for(let k=0;k<12;k++){await new Promise(r=>setTimeout(r,2500));await wsNetLoad();}
+      return;
+    }
+    await new Promise(r=>setTimeout(r,1500));
+  }
+}
+async function wsNetPost(url,body){
+  const r=await fetch(url,{method:'POST',body});
+  const t=await r.text();let j={};try{j=JSON.parse(t);}catch(e){}
+  if(!r.ok){toast(j.error||t||'Operazione non riuscita','err');return null;}
+  return j.id;
+}
+$('#wsNetList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-net]');if(!b)return;const n=wsNetList[+b.dataset.net];if(!n)return;
+  $('#wsNetSsid').value=n.ssid;$$('#wsNetList .net').forEach(x=>x.classList.toggle('sel',x===b));
+  $('#wsNetPass').focus();
+});
+$('#wsNetScan').addEventListener('click',wsScanRun);
+// Riepilogo dello stato Wi-Fi del webserver (dal suo blocco 0x1001 sul bus e dal controllo in LAN).
+function wsSummary(kind,title,ssid,st,note){
+  const w=st?.webserver_wifi||{},l=w.link;
+  const lan=st?.ws_lan_state==='reachable'?'raggiungibile':'non raggiungibile';
+  const reach=st?.ws_lan_state==='reachable';
+  const wifi=l?(l.connected?'collegato':'non collegato'):reach?'collegato':'non risulta collegato';
+  const ip=(l&&l.ip!=='0.0.0.0'?l.ip:null)||w.ip||'—';
+  const rows=[['Rete',ssid?esc(ssid):'—'],['Wi‑Fi',wifi],['Indirizzo IP',ip],['Gateway',w.gateway||'—'],['MAC',w.mac||'—'],['Raggiungibile in LAN',lan]];
+  if(l)rows.push(['Indicatori dal bus',l.flags]);
+  const box=$('#wsSummary');box.className='ws-sum '+kind;box.hidden=false;
+  box.innerHTML=`<h4>${ic(kind==='ok'?'check':'info')}${title}</h4><dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${note?`<p>${note}</p>`:''}`;
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function wsApplyRun(){
+  const ssid=$('#wsNetSsid').value.trim(),pass=$('#wsNetPass').value;
+  if(!ssid){toast('Scegli o scrivi il nome della rete','err');return;}
+  if(pass&&pass.length<8){toast('La password deve avere almeno 8 caratteri','err');return;}
+  if(!await confirmAsk({title:'Cambiare la rete del webserver?',body:`Il webserver Airzone lascia la rete attuale e si collega a «${ssid}». Per qualche decina di secondi app e cloud non lo vedono; con una password sbagliata resta scollegato.`,yes:'Applica'}))return;
+  const btn=$('#wsNetApply'),flow=$('#wsApplyFlow');
+  const step=(n,cls)=>{const e=$(`.sf-step[data-a="${n}"]`,flow);e.classList.remove('run','ok','err');if(cls)e.classList.add(cls);};
+  const bar=p=>{$('#wsApplyBar').style.width=Math.min(100,p)+'%';};
+  const fail=(n,title,note,st)=>{for(let k=n;k<=3;k++)step(k,'err');btn.disabled=false;wsSummary('bad',title,ssid,st,note);};
+  btn.disabled=true;flow.hidden=false;$('#wsSummary').hidden=true;[1,2,3].forEach(n=>step(n));step(1,'run');bar(3);
+  $('#wsApplyPart').textContent='';$('#wsApplySec').textContent='';
+  const fd=new FormData();fd.append('ssid',ssid);fd.append('pass',pass);
+  let r,t,j={};
+  try{r=await fetch('/api/ws/wifi/config',{method:'POST',body:fd});t=await r.text();try{j=JSON.parse(t);}catch(e){}}
+  catch(e){return fail(1,'ESP32 non raggiungibile','Controlla che la pagina sia collegata alla scheda e riprova.');}
+  if(!r.ok)return fail(1,'Richiesta rifiutata',j.error||t);
+  $('#wsNetPass').value='';
+  // fasi 1-2: scrittura a pezzi sul bus, poi il comando
+  for(let i=0;;i++){
+    if(i>150)return fail(1,'Tempo scaduto','La centrale non ha confermato la scrittura.');
+    const d=await wsNetLoad();const job=d&&d.job;
+    if(d&&(!job||job.id!==j.id)&&i>3){
+      return fail(1,'L’ESP32 si è riavviato durante l’invio','Non è certo che il webserver abbia ricevuto la rete: controlla il riepilogo qui sotto e, se serve, riprova.',await fetchJ('/api/state'));
+    }
+    if(job&&job.id===j.id){
+      const parts=job.of-1;
+      if(job.step<parts){$('#wsApplyPart').textContent=`· ${job.step}/${parts}`;bar(3+job.step/parts*45);}
+      else{step(1,'ok');$('#wsApplyPart').textContent='';step(2,'run');bar(52);}
+      if(job.stage==='failed'){
+        const st=await fetchJ('/api/state');
+        return fail(job.step<parts?1:2,'Non applicato: '+job.msg,'Il webserver non ha ricevuto la nuova rete ed è rimasto com’era. Riprova tra qualche secondo.',st);
+      }
+      if(job.stage==='done')break;
+    }
+    await sleep(1000);
+  }
+  step(1,'ok');step(2,'ok');step(3,'run');bar(58);
+  // fase 3: il webserver si ricollega e riscrive il suo stato a 0x1001
+  const t0=Date.now();let st=null,seenGone=false;
+  for(;;){
+    const el=Math.round((Date.now()-t0)/1000);
+    $('#wsApplySec').textContent=`· ${el} s`;bar(58+el/1.5*0.42*1.5);
+    st=await fetchJ('/api/state');
+    const w=st?.webserver_wifi,l=w?.link;
+    if(st&&st.ws_bus_poll_age_s>6)seenGone=true;
+    const fresh=l&&l.age_s<=el;
+    if(st&&(st.ws_lan_state==='reachable'||(fresh&&l.connected))){
+      step(3,'ok');bar(100);btn.disabled=false;
+      return wsSummary('ok',`Webserver collegato a «${esc(ssid)}»`,ssid,st,'App e cloud Airzone tornano a vedere l’impianto entro un minuto.');
+    }
+    if(el>150){
+      step(3,'err');btn.disabled=false;
+      return wsSummary('bad','Il webserver non risulta collegato',ssid,st,fresh&&!l.connected?'Il webserver ha ricevuto la rete ma non riesce a collegarsi: controlla la password e riprova.':'Nessuna conferma dal webserver. Se la password era sbagliata, rifai la ricerca e riprova.');
+    }
+    $('#wsApplyWait').firstChild.textContent=seenGone?'Il webserver si sta riavviando sulla nuova rete ':'Il webserver si collega alla nuova rete ';
+    await sleep(2500);
+  }
+}
+$('#wsNetApply').addEventListener('click',wsApplyRun);
+$('#tabs').addEventListener('click',()=>setTimeout(()=>{if(S.tab==='svc')wsNetLoad();},60));
+if(location.hash==='#svc')setTimeout(wsNetLoad,800);
+
+/* ---- conferma, avvio ---- */
+$('#cNo').addEventListener('click',()=>closeConfirm(false));
+$('#cYes').addEventListener('click',()=>closeConfirm(true));
+$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeConfirm(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeConfirm(false);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+const h=location.hash.slice(1);
+setTab({zone:1,sta:1,svc:1,set:1,dbg:1}[h]?h:'zone');
+setTimeout(()=>{if(S.tab==='sta')loadStats();if(S.tab==='set')mqLoad();},300);
+poll();
+loadAdvanced();
+})();
+</script>
+</body>
+</html>

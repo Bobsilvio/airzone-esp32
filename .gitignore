@@ -1,0 +1,10 @@
+# PlatformIO
+.pio/
+firmware/.pio/
+
+# macOS
+.DS_Store
+
+# editor
+.vscode/
+*.swp
