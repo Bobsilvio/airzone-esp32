@@ -1,0 +1,24 @@
+<svg width="440" height="120" viewBox="0 0 440 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Airzone ESP32">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="440" height="120" rx="18" fill="#0b0e12"/>
+  <!-- mark: flussi d'aria sopra la scheda -->
+  <g fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round">
+    <path d="M28 44 q26 -16 52 0 q26 16 52 0"/>
+    <path d="M28 64 q26 -16 52 0 q26 16 52 0"/>
+    <path d="M28 84 q26 -16 52 0 q26 16 52 0"/>
+  </g>
+  <!-- chip -->
+  <rect x="150" y="40" width="40" height="40" rx="6" fill="none" stroke="url(#g)" stroke-width="5"/>
+  <g stroke="url(#g)" stroke-width="4" stroke-linecap="round">
+    <path d="M150 50 h-10 M150 60 h-10 M150 70 h-10"/>
+    <path d="M190 50 h10 M190 60 h10 M190 70 h10"/>
+  </g>
+  <!-- wordmark -->
+  <text x="222" y="56" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#eef2f5">Airzone</text>
+  <text x="222" y="88" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#22d3ee" letter-spacing="2">ESP32 GATEWAY</text>
+</svg>
