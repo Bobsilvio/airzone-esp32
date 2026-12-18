@@ -102,15 +102,15 @@
   <g font-size="10" fill="#e2e8f0">
     <!-- faint unused pins -->
     <g fill="#52606d" font-size="8">
-      <circle cx="720" cy="120" r="4" fill="#334155"/><text x="733" y="123">EN</text>
-      <circle cx="720" cy="430" r="4" fill="#334155"/><text x="733" y="433">TX0</text>
-      <circle cx="720" cy="460" r="4" fill="#334155"/><text x="733" y="463">RX0</text>
+      <circle cx="720" cy="462" r="4" fill="#334155"/><text x="733" y="465">TX0</text>
     </g>
-    <circle cx="720" cy="160" r="6" fill="url(#pad)"/><text x="733" y="164" font-weight="700" fill="#fecaca">3V3</text>
-    <circle cx="720" cy="235" r="6" fill="url(#pad)"/><text x="733" y="239" font-weight="700" fill="#ddd6fe">GPIO4 · DE/RE</text>
-    <circle cx="720" cy="300" r="6" fill="url(#pad)"/><text x="733" y="304" font-weight="700" fill="#bbf7d0">GPIO16 · RX2</text>
-    <circle cx="720" cy="340" r="6" fill="url(#pad)"/><text x="733" y="344" font-weight="700" fill="#bbf7d0">GPIO17 · TX2</text>
-    <circle cx="720" cy="400" r="6" fill="url(#pad)"/><text x="733" y="404" font-weight="700" fill="#e2e8f0">GND</text>
+    <!-- 3V3 highlighted (power) -->
+    <rect x="714" y="236" width="86" height="20" rx="5" fill="#7f1d1d" opacity="0.55"/>
+    <circle cx="720" cy="246" r="7" fill="url(#pad)" stroke="#ef4444" stroke-width="2"/><text x="735" y="250" font-weight="700" fill="#fecaca">3V3  ⟵ VCC</text>
+    <circle cx="720" cy="292" r="6" fill="url(#pad)"/><text x="733" y="296" font-weight="700" fill="#ddd6fe">GPIO4 · DE/RE</text>
+    <circle cx="720" cy="337" r="6" fill="url(#pad)"/><text x="733" y="341" font-weight="700" fill="#bbf7d0">GPIO16 · RX2</text>
+    <circle cx="720" cy="377" r="6" fill="url(#pad)"/><text x="733" y="381" font-weight="700" fill="#bbf7d0">GPIO17 · TX2</text>
+    <circle cx="720" cy="420" r="6" fill="url(#pad)"/><text x="733" y="424" font-weight="700" fill="#e2e8f0">GND</text>
   </g>
 
   <!-- =================== USB CHARGER =================== -->
@@ -134,15 +134,15 @@
     <!-- Airzone GND -> MAX485 GND -->
     <path d="M198 335 C 300 335, 300 345, 399 345" stroke="#6b7280"/>
     <!-- RO -> GPIO16 -->
-    <path d="M566 235 C 640 235, 650 300, 714 300" stroke="#10b981"/>
+    <path d="M566 235 C 640 235, 650 337, 714 337" stroke="#10b981"/>
     <!-- DI -> GPIO17 -->
-    <path d="M566 268 C 645 268, 645 340, 714 340" stroke="#10b981"/>
+    <path d="M566 268 C 645 268, 645 377, 714 377" stroke="#10b981"/>
     <!-- DE/RE -> GPIO4 -->
-    <path d="M566 301 C 650 301, 650 235, 714 235" stroke="#8b5cf6"/>
-    <!-- VCC -> 3V3 -->
-    <path d="M566 334 C 660 334, 660 160, 714 160" stroke="#ef4444"/>
+    <path d="M566 301 C 650 301, 650 292, 714 292" stroke="#8b5cf6"/>
+    <!-- VCC -> 3V3 (power, evidenziato) -->
+    <path d="M566 334 C 650 334, 660 246, 713 246" stroke="#ef4444" stroke-width="6"/>
     <!-- MAX485 GND -> ESP32 GND -->
-    <path d="M566 367 C 660 400, 660 400, 714 400" stroke="#6b7280"/>
+    <path d="M566 367 C 660 420, 660 420, 714 420" stroke="#6b7280"/>
     <!-- charger -> USB-C -->
     <path d="M610 495 C 700 495, 740 520, 790 508" stroke="#ea580c"/>
   </g>
