@@ -5,6 +5,12 @@
 <h1 align="center">Airzone ESP32 Gateway</h1>
 
 <p align="center">
+  <b>🇮🇹 Italiano</b> ·
+  <a href="README.en.md">🇬🇧 English</a> ·
+  <a href="README.es.md">🇪🇸 Español</a>
+</p>
+
+<p align="center">
   Gateway open source su ESP32 per leggere (e comandare) un impianto di climatizzazione
   <b>Airzone</b> sul bus domotico <b>RS-485 / Modbus RTU</b>, con pagina web integrata,
   integrazione Home Assistant via MQTT e aggiornamento OTA.
@@ -43,36 +49,28 @@ L'ESP32 può lavorare in due modi, scelti in automatico:
 |---|---|
 | **ESP32** (devkit, es. ESP32-DevKitC / WROOM-32) | il cervello del gateway |
 | **Transceiver RS-485 TTL** (MAX485 / MAX3485 / SP3485) | converte UART ↔ RS-485; DE/RE su un unico GPIO |
-| **Step-down 12 V → 5 V** (es. MP1584) | il bus Airzone porta 12 V: alimenta l'ESP32 dal bus |
+| **Caricatore USB 220V → 5V** + cavo USB-C | alimenta l'ESP32 dalla rete (come un carica-cellulare): la centralina ha già la 220 V |
 | Morsetti / connettore | per agganciarsi al bus della centralina |
 | (opz.) stampa 3D del case | file in `hardware/case/` |
 
 ## Come si collega
 
-Il bus Airzone è **RS-485 a 2 fili (A, B) + 12 V + GND** sullo stesso connettore della
-centralina (nelle foto, connettori tipo J17 / J22). Parametri bus: **19200 baud, 8E1**
-(8 bit dati, parità pari, 1 stop), frame terminato da ≥ 1,75 ms di silenzio.
+Dal bus Airzone servono solo **i 2 fili RS-485 (A, B) + GND**. L'ESP32 **non** si alimenta
+dal bus: usa un normale **caricatore USB 220V → 5V** con cavo USB-C (la centralina è già
+collegata alla rete 220 V). Il GND del bus va comunque collegato come riferimento comune.
+Parametri bus: **19200 baud, 8E1** (8 bit dati, parità pari, 1 stop), frame terminato da
+≥ 1,75 ms di silenzio.
 
-```
- Centralina Airzone            MAX485 (TTL)             ESP32
- ┌───────────────┐          ┌──────────────┐        ┌───────────┐
- │ A  ───────────┼──────────┤ A        RO ─┼────────┤ GPIO16 RX │
- │ B  ───────────┼──────────┤ B        DI ─┼────────┤ GPIO17 TX │
- │                │          │     DE+RE ───┼────────┤ GPIO4     │
- │ 12V ──────┐    │          │ VCC ─ 3V3/5V─┼────────┤ 3V3/5V    │
- │ GND ──┐   │    │          │ GND ─────────┼────────┤ GND       │
- └───────┼───┼────┘          └──────────────┘        └───────────┘
-         │   │
-         │   └──► step-down 12V→5V ──► ESP32 5V (VIN)
-         └──────► GND comune
-```
+<p align="center">
+  <img src="assets/wiring.svg" alt="Schema collegamenti Airzone ESP32" width="760">
+</p>
 
 Pin di default nel firmware (configurabili da codice):
 
 | Segnale | GPIO |
 |---|---|
-| RX (RO) | 16 |
-| TX (DI) | 17 |
+| RX (da RO) | 16 |
+| TX (a DI) | 17 |
 | DE + RE | 4 |
 
 > ⚠️ **A e B non invertiti.** Se non vedi frame validi, prova a scambiare A/B.
