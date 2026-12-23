@@ -7,13 +7,14 @@
 #include <Arduino.h>
 #include <HardwareSerial.h>
 #include <WiFi.h>
-#include <WebServer.h>
+#include "bounded_web.h"
 #include <ESPmDNS.h>
 #include <Preferences.h>
 #include <ArduinoOTA.h>
 #include <Update.h>
 #include <LittleFS.h>
 #include <esp_task_wdt.h>
+#include <esp_wifi.h>
 #include <algorithm>
 #include <atomic>
 #include <memory>
@@ -28,7 +29,7 @@ String wifiSsid = "";   // impostala dalla pagina web (salvata in NVS)
 String wifiPass = "";   // impostala dalla pagina web (salvata in NVS)
 
 HardwareSerial busSerial(2);
-WebServer server(80);
+BoundedWebServer server(80);
 Preferences prefs;
 
 int pinRX = 16, pinTX = 17, pinDERE = 4;
@@ -45,6 +46,8 @@ static const char *pointName(uint32_t p) {
     case 5: return "comandi master";
     case 6: return "salvataggio stato";
     case 7: return "buffer log";
+    case 8: return "aggiornamento OTA";
+    case 9: return "statistiche";
     default: return "?";
   }
 }
@@ -240,7 +243,27 @@ static uint32_t wsNetsAt = 0;
 struct WsLink { uint32_t at = 0; uint8_t mac[6], flags[4], ip[4], mask[4], gw[4]; };
 static WsLink wsLink;
 extern IPAddress wsIP;
+// Rete Wi-Fi del webserver (NVS "wsnet"): la centrale tiene il blocco 0x1020 solo in memoria volatile
+// e dopo un'interruzione di corrente lo restituisce vuoto, quindi per ricollegare il webserver serve una
+// copia qui. Si impara dalla pagina web o dal termostato; il salvataggio in flash avviene nel loop.
+static String wsNetSsid, wsNetPass;
+static bool wsNetDirty = false;
+static uint32_t wsIpSaved = 0;
+static void wsNetRemember(const String &ssid, const String &pass) {
+  if (!ssid.length() || (ssid == wsNetSsid && pass == wsNetPass)) return;
+  wsNetSsid = ssid;
+  wsNetPass = pass;
+  wsNetDirty = true;
+}
+static String fixedText(const uint8_t *d, size_t cap) {
+  String t;
+  for (size_t i = 0; i < cap && d[i]; i++) t += char(d[i]);
+  return t;
+}
 static void parseWsNets(const uint8_t *data, size_t size, uint32_t now) {
+  // blocco rete completo scritto dal termostato: flag, nome[32], BSSID[6], canale, password[64], ...
+  if (size == 124 && data[6] == 1 && readU16(data + 4) == 116 && readU16(data + 8) == 0x1020 && data[14] == 1)
+    wsNetRemember(fixedText(data + 15, 32), fixedText(data + 14 + 40, 64));
   if (size >= 16 && data[6] == 1 && readU16(data + 8) == 0x1001 && readU16(data + 4) == 39 && size >= 14 + 31 + 2) {
     const uint8_t *d = data + 14;
     wsLink.at = now;
@@ -1316,6 +1339,7 @@ struct WsJob {
   uint8_t count = 0, idx = 0, tries = 0;
   WsJobStage stage = WJ_IDLE;
   bool waiting = false, fastRetry = false;
+  bool rewrite = false;        // kind 4: riscrivi la rete anche se la centrale ne ha già una
   uint32_t startedAt = 0, sentAt = 0, nextAt = 0, replyAt = 0;
   uint8_t result[8] = {};
   char msg[64] = "";
@@ -1348,6 +1372,53 @@ static void wsJobFinish(WsJobStage stage, const char *msg) {
   strlcpy(wsJob->msg, msg, sizeof(wsJob->msg));
 }
 
+static void wsSetCommandStep(WsStep &st, uint8_t code) {
+  st.op = 1; st.reg = 0x1000; st.len = 4;
+  st.data[0] = 1; st.data[1] = code; st.data[2] = 0; st.data[3] = 0;
+}
+
+// Prepara gli step che scrivono la rete a 0x1020 e poi chiedono di applicarla.
+// Blocco rete (108 byte) scritto a pezzi da 24: un pacchetto lungo con la sua ripetizione
+// non sta nella pausa del webserver prima della sua richiesta FC8 e finisce in collisione.
+static void wsSetNetworkSteps(const String &ssid, const String &pass) {
+  uint8_t block[108] = {};
+  block[0] = 1;
+  memcpy(block + 1, ssid.c_str(), std::min<size_t>(ssid.length(), 32));
+  // BSSID, canale e segnale dall'ultima ricerca, se la rete c'è.
+  for (uint8_t i = 0; wsNets && i < wsNetCount; i++)
+    if (ssid == wsNets[i].ssid) {
+      memcpy(block + 33, wsNets[i].bssid, 6);
+      block[39] = wsNets[i].channel;
+      block[104] = wsNets[i].signal;
+      break;
+    }
+  memcpy(block + 40, pass.c_str(), std::min<size_t>(pass.length(), 64));
+  uint8_t n = 0;
+  for (uint8_t off = 0; off < sizeof(block); off += WS_CHUNK) {
+    WsStep &st = wsJob->steps[n++];
+    st.op = 1;
+    st.reg = 0x1020 + off;
+    st.len = std::min<uint8_t>(WS_CHUNK, sizeof(block) - off);
+    memcpy(st.data, block + off, st.len);
+  }
+  wsSetCommandStep(wsJob->steps[n++], 4);
+  wsJob->count = n;
+  wsJob->idx = wsJob->tries = 0;
+  memset(block, 0, sizeof(block));
+}
+
+// Rete da ridare al webserver: quella memorizzata; altrimenti quella dell'ESP32, ma solo se
+// l'indirizzo del webserver è nella stessa sottorete (quindi stava sulla stessa LAN).
+static bool wsKnownNetwork(String &ssid, String &pass) {
+  if (wsNetSsid.length()) { ssid = wsNetSsid; pass = wsNetPass; return true; }
+  const uint32_t mask = uint32_t(WiFi.subnetMask());
+  if (!wifiSsid.length() || !uint32_t(wsIP) || !mask ||
+      (uint32_t(wsIP) & mask) != (uint32_t(WiFi.localIP()) & mask)) return false;
+  ssid = wifiSsid;
+  pass = wifiPass;
+  return true;
+}
+
 // true se il frame è la risposta allo step in corso (gestita qui).
 static bool wsJobOnRx(const uint8_t *data, size_t size, uint32_t now) {
   if (!wsJobActive() || !wsJob->waiting || size < 16 || data[0] != 1 || data[1] != 8 ||
@@ -1366,9 +1437,22 @@ static bool wsJobOnRx(const uint8_t *data, size_t size, uint32_t now) {
   }
   wsJob->fastRetry = false;
   if (st.op == 0) memcpy(wsJob->result, data + 14, std::min<size_t>(st.len, sizeof(wsJob->result)));
-  if (wsJob->kind == 4 && st.op == 0 && (wsJob->result[0] != 1 || wsJob->result[1] == 0)) {
-    wsJobFinish(WJ_FAILED, "nessuna rete salvata nel webserver: impostala da Servizi");
-    return true;
+  if (wsJob->kind == 4 && st.op == 0) {
+    const bool empty = wsJob->result[0] != 1 || wsJob->result[1] == 0;
+    String ssid, pass;
+    const bool known = wsKnownNetwork(ssid, pass);
+    if (empty && !known) {
+      wsJobFinish(WJ_FAILED, "nessuna rete salvata nel webserver: impostala da Servizi");
+      return true;
+    }
+    // Rete già presente ma ricollegamento semplice inutile: si riscrive solo se è la stessa.
+    const bool same = known && fixedText(data + 15, WS_CHUNK - 1) == ssid.substring(0, WS_CHUNK - 1);
+    if (empty || (wsJob->rewrite && same)) {
+      wsSetNetworkSteps(ssid, pass);
+      wsJob->startedAt = now;
+      wsJob->nextAt = now + 60;
+      return true;
+    }
   }
   wsJob->idx++;
   wsJob->tries = 0;
@@ -1379,7 +1463,9 @@ static bool wsJobOnRx(const uint8_t *data, size_t size, uint32_t now) {
       snprintf(m, sizeof(m), "comando in sospeso: %02X %02X %02X %02X",
                wsJob->result[0], wsJob->result[1], wsJob->result[2], wsJob->result[3]);
     else if (wsJob->kind == 2) strlcpy(m, "ricerca reti richiesta al webserver", sizeof(m));
-    else if (wsJob->kind == 4) strlcpy(m, "riconnessione chiesta al webserver", sizeof(m));
+    else if (wsJob->kind == 4)
+      strlcpy(m, wsJob->count > 2 ? "rete riscritta e riconnessione chiesta al webserver" :
+                                    "riconnessione chiesta al webserver", sizeof(m));
     else strlcpy(m, "configurazione inviata: il webserver si ricollega", sizeof(m));
     wsJobFinish(WJ_DONE, m);
   }
@@ -1448,17 +1534,12 @@ static bool wsJobStart(uint8_t kind, String &err) {
   wsJob->id = ++wsJobNextId;
   wsJob->kind = kind;
   wsJob->idx = wsJob->tries = 0;
-  wsJob->waiting = wsJob->fastRetry = false;
+  wsJob->waiting = wsJob->fastRetry = wsJob->rewrite = false;
   wsJob->startedAt = wsJob->nextAt = millis();
   memset(wsJob->result, 0, sizeof(wsJob->result));
   wsJob->msg[0] = 0;
   wsJob->stage = WJ_QUEUED;
   return true;
-}
-
-static void wsSetCommandStep(WsStep &st, uint8_t code) {
-  st.op = 1; st.reg = 0x1000; st.len = 4;
-  st.data[0] = 1; st.data[1] = code; st.data[2] = 0; st.data[3] = 0;
 }
 
 static void sendJson(int code, const String &body) { server.send(code, "application/json", body); }
@@ -1493,31 +1574,8 @@ static void handleWsConfig() {
   }
   String err;
   if (!wsJobStart(3, err)) { sendJson(409, "{\"error\":\"" + err + "\"}"); return; }
-  // Blocco rete (108 byte) scritto a pezzi da 24: un pacchetto lungo con la sua ripetizione
-  // non sta nella pausa del webserver prima della sua richiesta FC8 e finisce in collisione.
-  uint8_t block[108] = {};
-  block[0] = 1;
-  memcpy(block + 1, ssid.c_str(), ssid.length());
-  // BSSID, canale e segnale dall'ultima ricerca, se la rete c'è.
-  for (uint8_t i = 0; wsNets && i < wsNetCount; i++)
-    if (ssid == wsNets[i].ssid) {
-      memcpy(block + 33, wsNets[i].bssid, 6);
-      block[39] = wsNets[i].channel;
-      block[104] = wsNets[i].signal;
-      break;
-    }
-  memcpy(block + 40, pass.c_str(), pass.length());
-  uint8_t n = 0;
-  for (uint8_t off = 0; off < sizeof(block); off += WS_CHUNK) {
-    WsStep &st = wsJob->steps[n++];
-    st.op = 1;
-    st.reg = 0x1020 + off;
-    st.len = std::min<uint8_t>(WS_CHUNK, sizeof(block) - off);
-    memcpy(st.data, block + off, st.len);
-  }
-  wsSetCommandStep(wsJob->steps[n++], 4);
-  wsJob->count = n;
-  memset(block, 0, sizeof(block));
+  wsNetRemember(ssid, pass);
+  wsSetNetworkSteps(ssid, pass);
   sendJson(202, "{\"id\":" + String(wsJob->id) + "}");
 }
 
@@ -1877,7 +1935,7 @@ static void handleDiagnostics() {
   server.send(200, "application/json", j);
 }
 
-#define FW_VERSION "v4"
+#define FW_VERSION "v6"
 // etichetta del firmware per la pagina: "v4 · 2 dic 11:20" (data e ora di compilazione)
 static String fwLabel() {
   const char *mesiEn[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
@@ -1915,7 +1973,7 @@ static void handleRoot() {
   for (size_t off = 0; off < WEB_GZ_LEN; off += 1024) {
     esp_task_wdt_reset();
     size_t n = std::min((size_t)1024, (size_t)(WEB_GZ_LEN - off));
-    server.sendContent_P((PGM_P)(WEB_GZ + off), n);
+    if (!server.writeAll(WEB_GZ + off, n)) return;   // client perso
   }
 }
 
@@ -2529,17 +2587,11 @@ static void handleDownload() {
   server.setContentLength(f.size());
   server.send(200, "application/json", "");
   // invio manuale a blocchi: streamFile() bloccherebbe il loop (e il watchdog) con un client lento
-  WiFiClient &cl = server.client();
   static uint8_t buf[2048];
   int n;
   while ((n = f.read(buf, sizeof buf)) > 0) {
     esp_task_wdt_reset();
-    size_t w = 0;
-    while (w < (size_t)n) {
-      int k = cl.write(buf + w, n - w);
-      if (k <= 0) { f.close(); return; }      // client andato via: chiudi senza bloccare
-      w += k;
-    }
+    if (!server.writeAll(buf, n)) break;      // client perso
   }
   f.close();
 }
@@ -2783,6 +2835,12 @@ void setup() {
   wifiSsid = prefs.getString("ssid", wifiSsid);
   wifiPass = prefs.getString("pass", wifiPass);
   prefs.end();
+  prefs.begin("wsnet", true);
+  wsNetSsid = prefs.getString("ssid", "");
+  wsNetPass = prefs.getString("pass", "");
+  wsIP = IPAddress(prefs.getUInt("ip", 0));
+  prefs.end();
+  wsIpSaved = uint32_t(wsIP);
   // Auto è l'impostazione di fabbrica; il blocco manuale in ascolto è persistente.
   prefs.begin("cfg", true);
   autoMaster = prefs.getBool("auto", true);
@@ -2801,6 +2859,19 @@ void setup() {
   WiFi.softAP("AirzoneSniffer", "airzone123");
   WiFi.setSleep(false);                 // niente modem-sleep: niente ping a 100ms e stream TCP stabili
   WiFi.setAutoReconnect(true);
+  if (!wifiSsid.length()) {
+    // Niente in "wifi": usa l'ultima rete conservata dal driver (firmware precedenti con la rete
+    // scritta nel codice), così un aggiornamento OTA non lascia la scheda fuori dalla LAN.
+    wifi_config_t last = {};
+    if (esp_wifi_get_config(WIFI_IF_STA, &last) == ESP_OK && last.sta.ssid[0]) {
+      wifiSsid = fixedText(last.sta.ssid, sizeof(last.sta.ssid));
+      wifiPass = fixedText(last.sta.password, sizeof(last.sta.password));
+      prefs.begin("wifi", false);
+      prefs.putString("ssid", wifiSsid);
+      prefs.putString("pass", wifiPass);
+      prefs.end();
+    }
+  }
   WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) delay(100);
@@ -2828,6 +2899,7 @@ void setup() {
       static size_t total = 0;
       HTTPUpload &up = server.upload();
       if (up.status == UPLOAD_FILE_START) {
+        server.client().setTimeout(5000);      // il firmware può arrivare a singhiozzo: attese più lunghe
         Serial.printf("[ota] inizio: %s\n", up.filename.c_str());
         Update.begin();
       } else if (up.status == UPLOAD_FILE_WRITE) {
@@ -2918,6 +2990,21 @@ static void updateBusRole(uint32_t now) {
   }
 }
 
+// L'IP arriva a 0x1001 solo quando il webserver si collega: dopo un riavvio dell'ESP32 si usa quello
+// memorizzato o quello che il webserver scrive nei registri d'identità (0x002E-0x002F).
+static void wsNetStore() {
+  const RegisterReading *w = webserverBus.ip;
+  if (!uint32_t(wsIP) && w[0].readMs && w[1].readMs && w[0].value && w[0].value != 0xFFFF)
+    wsIP = IPAddress(w[0].value >> 8, w[0].value & 255, w[1].value >> 8, w[1].value & 255);
+  if (!wsNetDirty && uint32_t(wsIP) == wsIpSaved) return;
+  prefs.begin("wsnet", false);
+  if (wsNetDirty) { prefs.putString("ssid", wsNetSsid); prefs.putString("pass", wsNetPass); }
+  prefs.putUInt("ip", uint32_t(wsIP));
+  prefs.end();
+  wsNetDirty = false;
+  wsIpSaved = uint32_t(wsIP);
+}
+
 static void probeWebserver(void *) {
   bool ok;
   {
@@ -2964,7 +3051,7 @@ static void updateWebserverProbe() {
     }
   }
   const uint32_t interval = wsOnline && !wsFailCount ? WS_CHECK_MS : 10000;
-  if (!lanReady || now - wsLanReadyAt < 10000 ||
+  if (!lanReady || !uint32_t(wsIP) || now - wsLanReadyAt < 10000 ||
       (!wsProbeRequested && now - lastWsCheck < interval)) return;
   wsProbeRequested = false;
   lastWsCheck = now;
@@ -2976,7 +3063,8 @@ static void updateWebserverProbe() {
 // ---- Watchdog del webserver Airzone ----
 // Se il webserver è vivo sul bus (interroga la centrale) ma non risponde in LAN da 5 minuti,
 // ha perso il Wi-Fi: gli si chiede di riapplicare la rete salvata (0x1000 = 01 04), dopo aver
-// controllato che in 0x1020 una rete ci sia. Attese crescenti tra i tentativi: 5, 10, 20, 40, 60 min.
+// controllato che in 0x1020 una rete ci sia; se è vuota (interruzione di corrente) o se il primo
+// tentativo non basta, si riscrive prima la rete memorizzata sull'ESP32. Attese crescenti tra i tentativi: 5, 10, 20, 40, 60 min.
 constexpr uint32_t WS_RECOVER_AFTER_MS = 300000;
 constexpr uint32_t WS_RECOVER_MAX_GAP_MS = 3600000;
 static uint8_t wsRecoverAttempts = 0;
@@ -2990,6 +3078,7 @@ static bool wsRecoverStart(bool manual, String &err) {
   rd.op = 0; rd.reg = 0x1020; rd.len = WS_CHUNK;
   wsSetCommandStep(wsJob->steps[1], 4);
   wsJob->count = 2;
+  wsJob->rewrite = wsRecoverAttempts > 0;   // dal secondo tentativo riscrive anche la rete
   wsRecoverJobId = wsJob->id;
   wsRecoverReported = false;
   wsRecoverLastMs = millis();
@@ -3075,13 +3164,18 @@ void loop() {
   }
   pollBus();
   startStationServices();
+  POINT(8);
   if (stationServicesStarted) ArduinoOTA.handle();
   POINT(3);
   server.handleClient();
 
   pollBus();
+  POINT(6);
+  wsNetStore();
+  POINT(4);
   updateWebserverProbe();
   wsRecoverTick(millis());
+  POINT(9);
   statsLoop();
   mqttLoop();
 

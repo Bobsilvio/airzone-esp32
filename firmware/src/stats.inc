@@ -259,7 +259,7 @@ static void handleStats() {
   const uint32_t now = millis();
   server.chunkResponseBegin("application/json");
   String out; out.reserve(1600);
-  auto flush = [&](bool force) { if (force || out.length() > 1300) { server.sendContent(out); out = ""; } };
+  auto flush = [&](bool force) { if (force || out.length() > 1300) { server.chunkWrite(out.c_str(), out.length()); out = ""; } };
   out += "{\"ready\":"; out += statsReady ? "true" : "false";
   out += ",\"enabled\":"; out += statsOn ? "true" : "false";
   out += ",\"clock\":"; out += epochValid(e) ? "true" : "false";
