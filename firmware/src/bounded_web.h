@@ -9,12 +9,18 @@
 
 constexpr uint32_t HTTP_STALL_MS = 2000;       // nessun byte accettato dal client → scollegato
 constexpr uint32_t HTTP_RESPONSE_MS = 15000;   // durata massima di un'intera risposta
+constexpr uint32_t HTTP_STALL_BUSY_MS = 250;    // le stesse due attese mentre il bus ha bisogno del loop
+constexpr uint32_t HTTP_RESPONSE_BUSY_MS = 1500;
 constexpr uint32_t HTTP_LINE_MS = 1500;        // attesa di una riga della richiesta
 constexpr uint32_t HTTP_IDLE_MS = 5000;        // connessione aperta senza richiesta (non ferma il loop)
 
 class BoundedWebServer : public WebServer {
 public:
   explicit BoundedWebServer(int port) : WebServer(port) {}
+
+  // true durante una sequenza Wi-Fi del webserver: le scritture sul bus hanno finestre di decine di ms e
+  // un client lento, tenendo fermo il loop, le farebbe perdere quasi tutte (visto il 23 dic 2026).
+  bool busBusy = false;
 
   // Come WebServer::handleClient(), con attese di lettura più brevi.
   void handleClient() override {
@@ -61,6 +67,8 @@ public:
     const uint8_t *p = static_cast<const uint8_t *>(data);
     if (!_responseStarted) { _responseStarted = true; _responseAt = millis(); }
     uint32_t progressAt = millis();
+    const uint32_t stallMs = busBusy ? HTTP_STALL_BUSY_MS : HTTP_STALL_MS;
+    const uint32_t responseMs = busBusy ? HTTP_RESPONSE_BUSY_MS : HTTP_RESPONSE_MS;
     while (size) {
       const int fd = _currentClient.fd();
       if (fd < 0) return false;
@@ -73,7 +81,7 @@ public:
         _currentClient.stop();
         return false;
       }
-      if (size && (millis() - progressAt > HTTP_STALL_MS || millis() - _responseAt > HTTP_RESPONSE_MS)) {
+      if (size && (millis() - progressAt > stallMs || millis() - _responseAt > responseMs)) {
         _currentClient.stop();
         return false;
       }

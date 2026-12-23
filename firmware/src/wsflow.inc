@@ -1,8 +1,7 @@
 // ---- sequenza Wi-Fi del webserver, uguale a quella del termostato (registrata il 23 dic 2026) ----
 // Il webserver legge la casella dei comandi (0x1000) SOLO mentre un termostato è nella schermata
 // "Webserver", cioè con il registro 0x1B della zona a 1: senza, i comandi restano lì senza effetto.
-// Quel registro è in sola lettura (la centrale rifiuta le funzioni 6, 16 e 22 con codice 4), quindi
-// la schermata va aperta a mano; il resto lo fa l'ESP32.
+// Quel registro è in sola lettura, quindi durante la sequenza lo finge aperto l'ESP32 (wsspoof.inc).
 // Per collegarsi usa il BSSID scritto nel blocco rete: va preso da una ricerca appena fatta, perché
 // quello memorizzato può essere di un punto d'accesso che non c'è più.
 //   schermata aperta → cerca reti (01 03) → rete a 0x1020 → applica (01 04) → esito a 0x1001 → riposo (01 01)
@@ -17,7 +16,7 @@ struct WsFlow {
   char msg[72] = "";
 };
 static WsFlow wsFlow;
-constexpr uint32_t WS_OPEN_MS = 180000;    // tempo per aprire la schermata sul termostato
+constexpr uint32_t WS_OPEN_MS = 60000;     // il webserver deve leggere la casella (di solito 2 s)
 constexpr uint32_t WS_SCAN_MS = 60000;
 constexpr uint32_t WS_JOIN_MS = 120000;
 
@@ -67,7 +66,7 @@ static void wsFlowTick(uint32_t now) {
   }
   switch (wsFlow.state) {
     case WF_OPEN:
-      if (age > WS_OPEN_MS) { wsFlowClose(true, "schermata Webserver non aperta sul termostato"); return; }
+      if (age > WS_OPEN_MS) { wsFlowClose(true, "il webserver non ha letto i comandi"); return; }
       if (!wsScreenOpen(now)) return;
       if (!wsFlowJob(1, err)) return;
       wsSetCommandStep(wsJob->steps[0], 3);

@@ -238,7 +238,8 @@ constexpr uint8_t WS_NET_CAP = 12;
 static WsNet *wsNets = nullptr;          // allocato in setup()
 static uint8_t wsNetCount = 0;
 static uint32_t wsNetsAt = 0;
-// Il webserver legge la casella comandi 0x1000 solo con la schermata "Webserver" aperta su un termostato.
+// Il webserver legge la casella comandi 0x1000 solo con la schermata "Webserver" aperta su un termostato
+// (o finta: wsspoof.inc).
 static uint32_t wsCmdPollAt = 0;          // ultima lettura
 static uint32_t wsCmdOpenAt = 0;          // da quando la legge senza interruzioni
 static uint32_t wsCmdDoneAt = 0;          // ultimo "comando eseguito" scritto dal webserver a 0x1001 (3 byte)
@@ -567,7 +568,7 @@ bool wsOnline = false, wsChecked = false, wsLanReady = false;
 uint32_t wsLanReadyAt = 0, lastForeignPollMs = 0;
 int wsFailCount = 0;
 uint32_t wsLastSeen = 0, wsOfflineSince = 0, wsChecks = 0, lastWsCheck = 0;
-enum NetworkProbe { PROBE_IDLE, PROBE_RUNNING, PROBE_OK, PROBE_FAILED };
+enum NetworkProbe { PROBE_IDLE, PROBE_RUNNING, PROBE_OK, PROBE_FAILED, PROBE_UNSURE };
 std::atomic<NetworkProbe> probeResult{PROBE_IDLE};
 NetworkProbe lastWsProbe = PROBE_IDLE;
 bool wsProbeRequested = false;
@@ -1582,7 +1583,7 @@ static String wsJobJson() {
     const bool done = wsFlow.sent || (!wsFlowActive() && !wsFlow.failed);
     const bool over = wsFlow.state == WF_NONE || wsFlow.state == WF_CLOSE;
     const char *stage = wsFlow.failed ? "failed" : done ? "done" : "running";
-    static const char *phase[] = {"", "apri la schermata Webserver sul termostato", "ricerca delle reti", "scrittura della rete",
+    static const char *phase[] = {"", "attesa del webserver", "ricerca delle reti", "scrittura della rete",
                                   "il webserver si sta collegando", ""};
     const uint8_t step = done ? 6 : wsFlow.state == WF_APPLY ? wsJob->idx : 0;
     return "{\"id\":" + String(wsFlow.id) + ",\"kind\":" + String(wsFlow.kind) + ",\"stage\":\"" + stage +
@@ -1612,6 +1613,8 @@ static void handleWsNetworks() {
   j += "]}";
   sendJson(200, j);
 }
+
+#include "wsspoof.inc"    // schermata Webserver aperta per finta durante una sequenza Wi-Fi
 
 static void processRxFrame(const uint8_t *data, size_t size) {
   POINT(2);
@@ -1644,8 +1647,10 @@ static void processRxFrame(const uint8_t *data, size_t size) {
     return;
   }
   if (now - passiveReadAt < RESP_TIMEOUT_MS &&
-      AirzoneRtu::readResponse(data, size, passiveRead))
+      AirzoneRtu::readResponse(data, size, passiveRead)) {
+    if (passiveRead.address == 1) wsSpoofObserve(passiveRead.start, passiveRead.count, data, size, now);
     decodeRead(passiveRead, data + 3);
+  }
   passiveRead = {};
 }
 
@@ -1941,7 +1946,7 @@ static void handleDiagnostics() {
   server.send(200, "application/json", j);
 }
 
-#define FW_VERSION "v8"
+#define FW_VERSION "v9"
 // etichetta del firmware per la pagina: "v4 · 2 dic 11:20" (data e ora di compilazione)
 static String fwLabel() {
   const char *mesiEn[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
@@ -3025,7 +3030,16 @@ static void probeWebserver(void *) {
     ok = probe.connect(wsIP, 22, 1500);
     probe.stop();
   }
-  probeResult.store(ok ? PROBE_OK : PROBE_FAILED);
+  NetworkProbe result = ok ? PROBE_OK : PROBE_FAILED;
+  if (!ok) {
+    // Se non risponde nemmeno il router, il problema è la rete (o il Wi-Fi dell'ESP32), non il webserver.
+    // Un rifiuto immediato della connessione conta come risposta.
+    WiFiClient gateway;
+    const uint32_t t0 = millis();
+    if (!gateway.connect(WiFi.gatewayIP(), 80, 1500) && millis() - t0 > 700) result = PROBE_UNSURE;
+    gateway.stop();
+  }
+  probeResult.store(result);
   vTaskDelete(nullptr);
 }
 
@@ -3053,7 +3067,7 @@ static void updateWebserverProbe() {
       wsChecked = wsOnline = true;
       wsFailCount = 0;
       wsLastSeen = now;
-    } else if (wsFailCount < WS_FAIL_TRESHOLD && ++wsFailCount == WS_FAIL_TRESHOLD) {
+    } else if (result == PROBE_FAILED && wsFailCount < WS_FAIL_TRESHOLD && ++wsFailCount == WS_FAIL_TRESHOLD) {
       if (wsOnline) wsDropEvents++;
       wsOnline = false;
       wsChecked = true;
@@ -3074,10 +3088,15 @@ static void updateWebserverProbe() {
 }
 
 // ---- Watchdog del webserver Airzone ----
-// Se il webserver non risponde in LAN, gli si ridà la rete memorizzata (wsflow.inc). Può leggerla solo
-// con la schermata "Webserver" aperta su un termostato: il ripristino parte da solo quando qualcuno la apre.
-constexpr uint32_t WS_RECOVER_AFTER_MS = 60000;
+// Se il webserver non risponde in LAN ma il router sì, gli si ridà la rete memorizzata (wsflow.inc), fingendo
+// aperta la schermata "Webserver" del termostato (wsspoof.inc). Se qualcuno la apre davvero si parte prima.
+constexpr uint32_t WS_RECOVER_AFTER_MS = 180000;
+constexpr uint32_t WS_RECOVER_OPEN_AFTER_MS = 60000;   // con la schermata aperta davvero
 constexpr uint32_t WS_RECOVER_SCREEN_MS = 15000;
+// Attesa prima del tentativo successivo: 5, 10, 20, 40, poi 60 minuti.
+static uint32_t wsRecoverWaitMs(uint8_t attempts) {
+  return attempts >= 5 ? 3600000UL : 300000UL << (attempts ? attempts - 1 : 0);
+}
 static uint8_t wsRecoverAttempts = 0;
 static uint32_t wsRecoverLastMs = 0, wsRecoverJobId = 0, wsRecoverOkCount = 0;
 static bool wsRecoverReported = true, wsRecoverPendingOk = false;
@@ -3090,8 +3109,8 @@ static bool wsRecoverStart(bool manual, String &err) {
   wsRecoverJobId = wsFlow.id;
   wsRecoverReported = false;
   wsRecoverLastMs = millis();
-  wsRecoverAttempts++;
-  wsRecoverPendingOk = true;
+  if (wsRecoverAttempts < 255) wsRecoverAttempts++;
+  wsRecoverPendingOk = !wsOnline;          // già in rete: non conta come ricollegamento
   wsSay(String(manual ? "ricollegamento manuale" : "watchdog") + ": tentativo " + String(wsRecoverAttempts) +
         " di ricollegare il webserver al Wi-Fi");
   return true;
@@ -3113,15 +3132,20 @@ static void wsRecoverTick(uint32_t now) {
     wsRecoverAttempts = 0;
     return;
   }
-  if (!wsRecoverOn || !wsChecked || !wsLanReady || wsJobActive() || wsFlowActive()) return;
-  if (now - wsOfflineSince < WS_RECOVER_AFTER_MS || !wsScreenOpen(now)) return;
-  // 15 s di margine, e niente intromissioni se la persona sta già cercando o collegando una rete.
-  if (now - wsCmdOpenAt < WS_RECOVER_SCREEN_MS || (wsCmdUsedAt && now - wsCmdUsedAt < 180000)) return;
-  if (wsRecoverLastMs && now - wsRecoverLastMs < 60000) return;
+  if (!wsRecoverOn || !wsChecked || !wsLanReady || lastWsProbe != PROBE_FAILED || wsJobActive() || wsFlowActive()) return;
+  // Niente intromissioni se una persona sta già cercando o collegando una rete.
+  if (wsCmdUsedAt && now - wsCmdUsedAt < 180000) return;
+  const uint32_t offline = now - wsOfflineSince, last = now - wsRecoverLastMs;
+  if (wsScreenOpen(now)) {
+    if (offline < WS_RECOVER_OPEN_AFTER_MS || now - wsCmdOpenAt < WS_RECOVER_SCREEN_MS) return;
+    if (wsRecoverLastMs && last < 60000) return;
+  } else {
+    if (offline < WS_RECOVER_AFTER_MS || (wsRecoverLastMs && last < wsRecoverWaitMs(wsRecoverAttempts))) return;
+  }
   String err;
   if (!wsRecoverStart(false, err)) {
     strlcpy(wsRecoverMsg, err.c_str(), sizeof(wsRecoverMsg));
-    wsRecoverLastMs = now;                  // riprova tra un minuto (es. bus occupato)
+    wsRecoverLastMs = now;                  // riprova più tardi (es. bus occupato)
   }
 }
 
@@ -3131,6 +3155,8 @@ static String wsRecoverJson(uint32_t now) {
   j += ",\"attempts\":" + String(wsRecoverAttempts) + ",\"recovered\":" + String(wsRecoverOkCount);
   j += ",\"last_s\":" + (wsRecoverLastMs ? String((now - wsRecoverLastMs) / 1000) : String("null"));
   j += ",\"screen\":" + String(wsScreenOpen(now) ? "true" : "false");
+  j += ",\"busy\":" + String(wsFlowActive() ? "true" : "false");
+  j += ",\"spoofed\":" + String(wsSpoof.sent) + ",\"spoof_missed\":" + String(wsSpoof.missed);
   j += ",\"offline_s\":" + (wsChecked && !wsOnline ? String((now - wsOfflineSince) / 1000) : String("null"));
   j += ",\"msg\":\"" + jsonEscape(wsRecoverMsg) + "\"}";
   return j;
@@ -3167,13 +3193,16 @@ void loop() {
     }
   }
   pollBus();
+  wsSpoofRun();
   startStationServices();
   POINT(8);
   if (stationServicesStarted) ArduinoOTA.handle();
   POINT(3);
+  server.busBusy = wsFlowActive();
   server.handleClient();
 
   pollBus();
+  wsSpoofRun();
   POINT(6);
   busRecTick();
   wsNetStore();
