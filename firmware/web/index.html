@@ -728,7 +728,7 @@ select,input,textarea,.btn{max-width:100%}
           <div class="tile"><small>Controlli fatti</small><b id="wsChk">…</b></div>
         </div>
         <div class="wsrec" id="wsRec">
-          <div class="wsrec-top"><div><b>Ripristino automatico</b><small id="wsRecSub">Se il webserver perde il Wi‑Fi, l’ESP32 gli chiede di ricollegarsi.</small></div>
+          <div class="wsrec-top"><div><b>Ripristino automatico</b><small id="wsRecSub">Se il webserver perde il Wi‑Fi, basta aprire la schermata Webserver su un termostato: al resto pensa l’ESP32.</small></div>
             <label class="sw"><input type="checkbox" id="wsRecOn" aria-label="Ripristino automatico del webserver"><i></i></label></div>
           <p class="wsrec-st" id="wsRecSt"></p>
           <button class="btn sm" type="button" id="wsRecNow"><svg class="ic"><use href="#i-refresh"/></svg>Ricollega ora</button>
@@ -1627,8 +1627,7 @@ function renderWsRecover(j){
   else if(r.offline_s==null)t='In attesa del primo controllo.';
   else if(j.ws_bus_poll_age_s==null||j.ws_bus_poll_age_s>10){t='Fuori rete da '+fmtDur(r.offline_s)+' e assente anche sul bus: va controllato di persona (alimentazione o cavo).';cls='warn';}
   else if(!r.on){t='Fuori rete da '+fmtDur(r.offline_s)+'. Ripristino automatico spento.';cls='warn';}
-  else if(!r.attempts)t='Fuori rete da '+fmtDur(r.offline_s)+'. Primo tentativo dopo 5 minuti'+(r.offline_s<300?' (tra '+fmtDur(300-r.offline_s)+')':'')+'.';
-  else{t=`Fuori rete da ${fmtDur(r.offline_s)}. Tentativi: ${r.attempts}, l’ultimo ${fmtDur(r.last_s)} fa`+(r.next_s!=null?`, il prossimo tra ${fmtDur(r.next_s)}`:'')+'.';cls='warn';}
+  else{t='Fuori rete da '+fmtDur(r.offline_s)+(r.screen?'. Schermata aperta: ricollegamento in corso, lasciala aperta.':'. Su un termostato apri Impostazioni → Sistema → Webserver e lascia aperta la schermata: l’ESP32 lo ricollega da solo in un paio di minuti.')+(r.attempts?` Tentativi: ${r.attempts}.`:'');cls='warn';}
   if(r.msg&&!j.ws_online)t+=' Esito: '+r.msg+'.';
   st.textContent=t;st.className='wsrec-st '+cls;
   $('#wsRecNow').hidden=!!j.ws_online;
@@ -1641,7 +1640,7 @@ $('#wsRecOn').addEventListener('change',async e=>{
 });
 $('#wsRecNow').addEventListener('click',async e=>{
   const b=e.currentTarget;b.disabled=true;
-  try{const r=await fetch('/api/webserver/recover',{method:'POST'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'errore');toast('Richiesta di ricollegamento inviata al webserver','ok');}
+  try{const r=await fetch('/api/webserver/recover',{method:'POST'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'errore');toast('Ora apri la schermata Webserver sul termostato e lasciala aperta','ok');}
   catch(err){toast(err.message||String(err),'err');}
   finally{setTimeout(()=>b.disabled=false,4000);}
 });
@@ -2092,13 +2091,14 @@ async function wsScanRun(){
   if(!r.ok)return fail(1,j.error||t||'Richiesta rifiutata');
   // fase 1: la richiesta passa sul bus (attende una pausa del webserver)
   for(let i=0;;i++){
-    if(i>40)return fail(1,'Nessuna pausa libera sul bus');
+    if(i>190)return fail(1,'Schermata Webserver non aperta sul termostato');
     const d=await wsNetLoad();const job=d&&d.job;
+    if(job&&job.id===j.id&&job.stage==='running')$('#wsScanEnd').textContent=job.msg;
     if(job&&job.id===j.id&&job.stage==='failed')return fail(1,job.msg);
     if(job&&job.id===j.id&&job.stage==='done')break;
-    bar(4+i);await sleep(1000);
+    bar(4+Math.min(i,10));await sleep(1000);
   }
-  step(1,'ok');step(2,'run');
+  $('#wsScanEnd').textContent='Elenco ricevuto';step(1,'ok');step(2,'run');
   // fase 2: il webserver cerca e scrive l'elenco (nuovo elenco = più recente della richiesta)
   for(let i=0;;i++){
     const el=Math.round((Date.now()-t0)/1000);
@@ -2170,14 +2170,14 @@ async function wsApplyRun(){
   $('#wsNetPass').value='';
   // fasi 1-2: scrittura a pezzi sul bus, poi il comando
   for(let i=0;;i++){
-    if(i>150)return fail(1,'Tempo scaduto','La centrale non ha confermato la scrittura.');
+    if(i>300)return fail(1,'Tempo scaduto','La centrale non ha confermato la scrittura.');
     const d=await wsNetLoad();const job=d&&d.job;
     if(d&&(!job||job.id!==j.id)&&i>3){
       return fail(1,'L’ESP32 si è riavviato durante l’invio','Non è certo che il webserver abbia ricevuto la rete: controlla il riepilogo qui sotto e, se serve, riprova.',await fetchJ('/api/state'));
     }
     if(job&&job.id===j.id){
       const parts=job.of-1;
-      if(job.step<parts){$('#wsApplyPart').textContent=`· ${job.step}/${parts}`;bar(3+job.step/parts*45);}
+      if(job.step<parts){$('#wsApplyPart').textContent=job.step?`· ${job.step}/${parts}`:'· '+job.msg;bar(3+job.step/parts*45);}
       else{step(1,'ok');$('#wsApplyPart').textContent='';step(2,'run');bar(52);}
       if(job.stage==='failed'){
         const st=await fetchJ('/api/state');
